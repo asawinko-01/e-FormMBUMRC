@@ -3,359 +3,521 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบกรอกและพิมพ์แบบฟอร์มออนไลน์</title>
+    <title>ระบบเอกสารการลาและลงเวลา</title>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-  <style>
-    * {
-        box-sizing: border-box;
-        font-family: 'Sarabun', sans-serif;
-    }
-    body {
-        margin: 0;
-        background-color: #f0f2f5;
-        display: flex;
-        height: 100vh;
-    }
-    /* ฝั่งซ้าย: ฟอร์มกรอกข้อมูล */
-    .editor-panel {
-        width: 40%;
-        background: #ffffff;
-        padding: 24px;
-        overflow-y: auto;
-        border-right: 1px solid #ddd;
-    }
-    .editor-panel h2 {
-        margin-top: 0;
-        font-size: 20px;
-        color: #1a202c;
-        border-bottom: 2px solid #2b6cb0;
-        padding-bottom: 8px;
-    }
-    .form-group {
-        margin-bottom: 12px;
-    }
-    .form-row {
-        display: flex;
-        gap: 10px;
-    }
-    .form-row .form-group {
-        flex: 1;
-    }
-    label {
-        display: block;
-        font-size: 14px;
-        font-weight: bold;
-        margin-bottom: 4px;
-        color: #333;
-    }
-    input[type="text"], input[type="number"], select {
-        width: 100%;
-        padding: 8px 10px;
-        border: 1px solid #cbd5e0;
-        border-radius: 6px;
-        font-size: 14px;
-    }
-    .btn-group {
-        margin-top: 20px;
-        display: flex;
-        gap: 10px;
-    }
-    button {
-        padding: 10px 16px;
-        border: none;
-        border-radius: 6px;
-        font-size: 15px;
-        font-weight: bold;
-        cursor: pointer;
-    }
-    .btn-print {
-        background-color: #2b6cb0;
-        color: white;
-        flex: 2;
-    }
-    .btn-print:hover { background-color: #2c5282; }
-    .btn-reset {
-        background-color: #e2e8f0;
-        color: #4a5568;
-        flex: 1;
-    }
-
-    /* ฝั่งขวา: พื้นที่แสดงตัวอย่างกระดาษ A4 */
-    .preview-panel {
-        width: 60%;
-        padding: 20px;
-        overflow-y: auto;
-        display: flex;
-        justify-content: center;
-        align-items: flex-start;
-    }
-    .a4-page {
-        width: 210mm;
-        min-height: 297mm;
-        background: white;
-        padding: 15mm 18mm 12mm 22mm;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        font-size: 15.5pt;
-        line-height: 1.32;
-        color: #000;
-    }
-    .doc-title {
-        text-align: center;
-        font-weight: bold;
-        font-size: 17pt;
-        margin-bottom: 6px;
-    }
-    .doc-right {
-        text-align: right;
-    }
-    .indent {
-        text-indent: 2cm;
-    }
-    .dotted {
-        border-bottom: 1px dotted #000;
-        display: inline-block;
-        min-width: 70px;
-        text-align: center;
-        padding: 0 4px;
-    }
-    .checkbox-group {
-        margin-left: 2cm;
-        margin-top: 2px;
-        margin-bottom: 4px;
-    }
-    .checkbox-item {
-        display: inline-block;
-        margin-right: 16px;
-    }
-    table.stat-table {
-        width: 85%;
-        margin: 6px auto;
-        border-collapse: collapse;
-        text-align: center;
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
-    table.stat-table th, table.stat-table td {
-        border: 1px solid #000;
-        padding: 3px 6px;
-        font-size: 14.5pt;
-        line-height: 1.2;
-    }
-    .sign-section {
-        margin-top: 10px;
-        width: 100%;
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
-    .sign-row {
-        display: flex;
-        justify-content: space-between;
-        margin-top: 10px;
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
-    .sign-box {
-        width: 49%;
-        text-align: center;
-        font-size: 15pt;
-        line-height: 1.28;
-    }
-
-    /* ตั้งค่าเฉพาะตอนสั่งพิมพ์ */
-    @media print {
-        @page {
-            size: A4;
-            margin: 10mm 14mm 10mm 18mm;
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Sarabun', sans-serif;
         }
         body {
-            background: none;
+            margin: 0;
+            background-color: #eef2f6;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ฝั่งซ้าย: พื้นที่กรอกข้อมูล */
+        .editor-panel {
+            width: 42%;
+            background: #ffffff;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #cbd5e1;
+        }
+        .editor-panel h2 {
+            margin: 0 0 12px 0;
+            font-size: 20px;
+            color: #0f172a;
+        }
+        .tab-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #1d4ed8;
+            color: #ffffff;
+            border-color: #1d4ed8;
+        }
+        .form-section {
+            display: none;
+        }
+        .form-section.active {
             display: block;
-            height: auto;
         }
-        .editor-panel, .btn-group {
-            display: none !important;
+        .form-group {
+            margin-bottom: 10px;
         }
+        .form-row {
+            display: flex;
+            gap: 8px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 3px;
+            color: #1e293b;
+        }
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 7px 9px;
+            border: 1px solid #94a3b8;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .action-bar {
+            margin-top: 16px;
+            display: flex;
+            gap: 8px;
+            position: sticky;
+            bottom: 0;
+            background: #ffffff;
+            padding-top: 10px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .btn-print {
+            flex: 2;
+            padding: 10px 14px;
+            background: #15803d;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-print:hover {
+            background: #166534;
+        }
+        .btn-clear {
+            flex: 1;
+            padding: 10px 12px;
+            background: #e2e8f0;
+            color: #1e293b;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* ฝั่งขวา: แสดงตัวอย่างกระดาษ A4 */
         .preview-panel {
-            width: 100%;
-            padding: 0;
-            margin: 0;
+            width: 58%;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .a4-sheet {
+            display: none;
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            padding: 12mm 16mm 10mm 20mm;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+            color: #000000;
+            font-size: 15pt;
+            line-height: 1.28;
+        }
+        .a4-sheet.active {
             display: block;
-            overflow: visible;
         }
-        .a4-page {
-            box-shadow: none;
+
+        /* รูปแบบบรรทัดแบบยืดหยุ่นไม่ดันเพี้ยน */
+        .flex-line {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            margin-bottom: 2px;
+        }
+        .line-fill {
+            flex: 1;
+            border-bottom: 1px dotted #000000;
+            text-align: center;
+            padding: 0 4px;
+            min-height: 1.25em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .line-fixed {
+            border-bottom: 1px dotted #000000;
+            display: inline-block;
+            text-align: center;
+            padding: 0 4px;
+            min-height: 1.25em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .doc-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 16.5pt;
+            margin-bottom: 6px;
+        }
+        .right-block {
+            width: 55%;
+            margin-left: auto;
+        }
+        .indent-1 {
+            text-indent: 1.8cm;
+        }
+        .chk-row {
+            margin-left: 1.8cm;
+            margin-top: 2px;
+            margin-bottom: 2px;
+        }
+        .chk-item {
+            display: inline-block;
+            margin-right: 14px;
+        }
+        table.form-table {
             width: 100%;
-            min-height: auto;
-            padding: 0;
-            margin: 0;
-            font-size: 15.5pt;
-            line-height: 1.3;
+            border-collapse: collapse;
+            margin: 6px 0;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
-    }
-</style>
+        table.form-table th, table.form-table td {
+            border: 1px solid #000000;
+            padding: 3px 5px;
+            text-align: center;
+            font-size: 14pt;
+            line-height: 1.2;
+        }
+        .sign-area {
+            margin-top: 8px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .sign-grid {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .sign-col {
+            flex: 1;
+            text-align: center;
+            font-size: 14pt;
+            line-height: 1.25;
+        }
+
+        /* ตั้งค่าการพิมพ์บนกระดาษ A4 */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 8mm 12mm 8mm 16mm;
+            }
+            body {
+                background: none;
+                display: block;
+                height: auto;
+                overflow: visible;
+            }
+            .editor-panel {
+                display: none !important;
+            }
+            .preview-panel {
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                display: block !important;
+                overflow: visible !important;
+            }
+            .a4-sheet {
+                display: none !important;
+            }
+            .a4-sheet.active {
+                display: block !important;
+                width: 100% !important;
+                min-height: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                font-size: 14.5pt;
+                line-height: 1.25;
+            }
+        }
+    </style>
 </head>
 <body>
 
-    <!-- ฝั่งซ้าย: แบบฟอร์มกรอกข้อมูล -->
+    <!-- ฝั่งซ้าย: แบบฟอร์ม -->
     <div class="editor-panel">
-        <h2>กรอกข้อมูลแบบชี้แจงไม่ลงเวลาฯ</h2>
-        
+        <h2>ระบบเอกสารการลาและลงเวลา</h2>
+
+        <div class="tab-bar">
+            <button type="button" class="tab-btn active" id="tab_scan" onclick="switchForm('scan')">แบบชี้แจงไม่ลงเวลาฯ</button>
+            <button type="button" class="tab-btn" id="tab_leave" onclick="switchForm('leave')">ใบลา (มมร.บค.03)</button>
+        </div>
+
+        <!-- ข้อมูลพื้นฐานร่วมกัน (บันทึกอัตโนมัติใน LocalStorage) -->
         <div class="form-group">
             <label>เขียนที่</label>
-            <input type="text" id="in_place" class="save-profile" placeholder="เช่น วิทยาเขตมหาวชิราลงกรณราชวิทยาลัย">
+            <input type="text" id="c_place" class="auto-save" maxlength="60" placeholder="เช่น วิทยาเขตมหาวชิราลงกรณราชวิทยาลัย">
         </div>
-
         <div class="form-row">
             <div class="form-group">
-                <label>วันที่ (เขียน)</label>
-                <input type="text" id="in_day" placeholder="เช่น 4">
+                <label>วันที่</label>
+                <input type="text" id="c_day" maxlength="4" placeholder="เช่น 4">
             </div>
             <div class="form-group">
                 <label>เดือน</label>
-                <input type="text" id="in_month" placeholder="เช่น ธันวาคม">
+                <input type="text" id="c_month" maxlength="15" placeholder="เช่น ธันวาคม">
             </div>
             <div class="form-group">
                 <label>พ.ศ.</label>
-                <input type="text" id="in_year" value="2569">
+                <input type="text" id="c_year" maxlength="6" value="2569">
             </div>
         </div>
-
-        <div class="form-group">
-            <label>เรียน</label>
-            <input type="text" id="in_to" class="save-profile" placeholder="เช่น ผู้อำนวยการสำนักงานวิทยาเขต...">
-        </div>
-
-        <div class="form-group">
-            <label>ข้าพเจ้า (ชื่อ-นามสกุล)</label>
-            <input type="text" id="in_name" class="save-profile" placeholder="ระบุคำนำหน้า ชื่อ-สกุล">
-        </div>
-
         <div class="form-row">
+            <div class="form-group">
+                <label>ข้าพเจ้า (ชื่อ-นามสกุล)</label>
+                <input type="text" id="c_name" class="auto-save" maxlength="60" placeholder="ระบุชื่อ-นามสกุล">
+            </div>
             <div class="form-group">
                 <label>ตำแหน่ง</label>
-                <input type="text" id="in_pos" class="save-profile" placeholder="ระบุตำแหน่ง">
-            </div>
-            <div class="form-group">
-                <label>สังกัด</label>
-                <input type="text" id="in_dept" class="save-profile" placeholder="ระบุหน่วยงาน/สังกัด">
+                <input type="text" id="c_pos" class="auto-save" maxlength="50" placeholder="ระบุตำแหน่ง">
             </div>
         </div>
-
-        <div class="form-row">
-            <div class="form-group">
-                <label>วันที่ไม่ได้สแกน</label>
-                <input type="text" id="in_miss_day" placeholder="เช่น 3">
-            </div>
-            <div class="form-group">
-                <label>เดือน</label>
-                <input type="text" id="in_miss_month" placeholder="เช่น ธันวาคม">
-            </div>
-            <div class="form-group">
-                <label>พ.ศ.</label>
-                <input type="text" id="in_miss_year" value="2569">
-            </div>
-        </div>
-
         <div class="form-group">
-            <label>ช่วงเวลาที่ไม่ลงเวลา</label>
-            <select id="in_time_type">
-                <option value="in">เข้าปฏิบัติงาน</option>
-                <option value="out">เลิกปฏิบัติงาน</option>
-                <option value="both">เข้าและเลิกปฏิบัติงาน</option>
-            </select>
+            <label>สังกัด</label>
+            <input type="text" id="c_dept" class="auto-save" maxlength="65" placeholder="ระบุสังกัด / หน่วยงาน">
         </div>
 
-        <div class="form-group">
-            <label>สาเหตุเนื่องจาก</label>
-            <select id="in_reason">
-                <option value="forget">ลืมสแกนลายนิ้วมือ</option>
-                <option value="fail">สแกนลายนิ้วมือไม่ได้</option>
-                <option value="power">ไฟฟ้าดับ</option>
-                <option value="broken">เครื่องสแกนลายนิ้วมือเสีย</option>
-                <option value="other">อื่นๆ</option>
-            </select>
-        </div>
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 12px 0;">
 
-        <div class="form-group" id="other_reason_box" style="display:none;">
-            <label>ระบุสาเหตุอื่นๆ</label>
-            <input type="text" id="in_other_text" placeholder="ระบุรายละเอียด">
-        </div>
-
-        <div class="form-row">
+        <!-- ฟอร์ม 1: แบบชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ -->
+        <div class="form-section active" id="form_scan">
             <div class="form-group">
-                <label>สถิติ: ขออนุญาตมาแล้ว (วัน)</label>
-                <input type="number" id="in_stat_prev" value="0" min="0">
+                <label>เรียน</label>
+                <input type="text" id="s_to" class="auto-save" maxlength="65" placeholder="เช่น ผู้อำนวยการสำนักงานวิทยาเขต...">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>วันที่ไม่สแกน</label>
+                    <input type="text" id="s_day" maxlength="4" placeholder="เช่น 3">
+                </div>
+                <div class="form-group">
+                    <label>เดือน</label>
+                    <input type="text" id="s_month" maxlength="15" placeholder="เช่น ธันวาคม">
+                </div>
+                <div class="form-group">
+                    <label>พ.ศ.</label>
+                    <input type="text" id="s_year" maxlength="6" value="2569">
+                </div>
             </div>
             <div class="form-group">
-                <label>ขออนุญาตครั้งนี้ (วัน)</label>
-                <input type="number" id="in_stat_curr" value="1" min="0">
+                <label>เวลาที่ไม่ลงเวลา</label>
+                <select id="s_time">
+                    <option value="in">เข้าปฏิบัติงาน</option>
+                    <option value="out">เลิกปฏิบัติงาน</option>
+                    <option value="both">เข้าและเลิกปฏิบัติงาน</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>สาเหตุเนื่องจาก</label>
+                <select id="s_reason">
+                    <option value="forget">ลืมสแกนลายนิ้วมือ</option>
+                    <option value="fail">สแกนลายนิ้วมือไม่ได้</option>
+                    <option value="power">ไฟฟ้าดับ</option>
+                    <option value="broken">เครื่องสแกนลายนิ้วมือเสีย</option>
+                    <option value="other">อื่นๆ</option>
+                </select>
+            </div>
+            <div class="form-group" id="s_other_box" style="display: none;">
+                <label>ระบุสาเหตุอื่นๆ</label>
+                <input type="text" id="s_other_text" maxlength="55" placeholder="ระบุเหตุผล">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>ขออนุญาตมาแล้ว (วัน)</label>
+                    <input type="number" id="s_prev" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label>ขออนุญาตครั้งนี้ (วัน)</label>
+                    <input type="number" id="s_curr" value="1" min="0">
+                </div>
             </div>
         </div>
 
-        <div class="btn-group">
-            <button class="btn-print" onclick="window.print()">🖨️ พิมพ์เอกสาร / บันทึก PDF</button>
-            <button class="btn-reset" onclick="resetForm()">ล้างค่า</button>
+        <!-- ฟอร์ม 2: มมร.บค.03-ใบลา -->
+        <div class="form-section" id="form_leave">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>รหัสบุคลากร</label>
+                    <input type="text" id="l_code" class="auto-save" maxlength="25" placeholder="ระบุรหัส">
+                </div>
+                <div class="form-group">
+                    <label>ประเภทการลา</label>
+                    <select id="l_type">
+                        <option value="sick">ลาป่วย</option>
+                        <option value="personal">ลากิจส่วนตัว</option>
+                        <option value="vacation">ลาพักผ่อน</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>เหตุผลการลา</label>
+                <input type="text" id="l_reason" maxlength="70" placeholder="ระบุเหตุผลการลาป่วยหรือลากิจส่วนตัว">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>ตั้งแต่วันที่</label>
+                    <input type="text" id="l_from" maxlength="25" placeholder="เช่น 5 ธันวาคม 2569">
+                </div>
+                <div class="form-group">
+                    <label>ถึงวันที่</label>
+                    <input type="text" id="l_to" maxlength="25" placeholder="เช่น 5 ธันวาคม 2569">
+                </div>
+                <div class="form-group">
+                    <label>กำหนด (วัน)</label>
+                    <input type="text" id="l_days" maxlength="6" placeholder="เช่น 1">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>ลามาแล้ว ป่วย (วัน)</label>
+                    <input type="number" id="l_prev_sick" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label>ลากิจ (วัน)</label>
+                    <input type="number" id="l_prev_pers" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label>อื่นๆ (วัน)</label>
+                    <input type="number" id="l_prev_oth" value="0" min="0">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>บ้านเลขที่</label>
+                    <input type="text" id="l_addr_no" class="auto-save" maxlength="15">
+                </div>
+                <div class="form-group">
+                    <label>หมู่ที่</label>
+                    <input type="text" id="l_addr_moo" class="auto-save" maxlength="8">
+                </div>
+                <div class="form-group">
+                    <label>ตรอก/ซอย</label>
+                    <input type="text" id="l_addr_soi" class="auto-save" maxlength="20">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>ถนน</label>
+                    <input type="text" id="l_addr_road" class="auto-save" maxlength="20">
+                </div>
+                <div class="form-group">
+                    <label>ตำบล/แขวง</label>
+                    <input type="text" id="l_addr_sub" class="auto-save" maxlength="20">
+                </div>
+                <div class="form-group">
+                    <label>อำเภอ/เขต</label>
+                    <input type="text" id="l_addr_dist" class="auto-save" maxlength="20">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>จังหวัด</label>
+                    <input type="text" id="l_addr_prov" class="auto-save" maxlength="20">
+                </div>
+                <div class="form-group">
+                    <label>โทรศัพท์</label>
+                    <input type="text" id="l_tel" class="auto-save" maxlength="20">
+                </div>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <button type="button" class="btn-print" onclick="window.print()">พิมพ์หน้านี้</button>
+            <button type="button" class="btn-clear" onclick="clearForm()">ล้างข้อมูล</button>
         </div>
     </div>
 
-    <!-- ฝั่งขวา: หน้ากระดาษสำหรับพิมพ์ -->
+    <!-- ฝั่งขวา: ตัวอย่างกระดาษ A4 -->
     <div class="preview-panel">
-        <div class="a4-page">
+
+        <!-- หน้ากระดาษ 1: แบบชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ -->
+        <div class="a4-sheet active" id="sheet_scan">
             <div class="doc-title">แบบชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ</div>
-            
-            <div class="doc-right">
-                เขียนที่ <span class="dotted" id="out_place" style="min-width: 220px;"></span><br>
-                วันที่ <span class="dotted" id="out_day" style="min-width: 50px;"></span>
-                เดือน <span class="dotted" id="out_month" style="min-width: 110px;"></span>
-                พ.ศ. <span class="dotted" id="out_year" style="min-width: 60px;"></span>
+
+            <div class="right-block">
+                <div class="flex-line"><span>เขียนที่</span><span class="line-fill" id="o_s_place"></span></div>
+                <div class="flex-line">
+                    <span>วันที่</span><span class="line-fixed" id="o_s_day" style="width: 45px;"></span>
+                    <span>เดือน</span><span class="line-fixed" id="o_s_month" style="width: 95px;"></span>
+                    <span>พ.ศ.</span><span class="line-fixed" id="o_s_year" style="width: 55px;"></span>
+                </div>
             </div>
 
-            <div style="margin-top: 8px;">
-                <strong>เรื่อง</strong> ขอชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ<br>
-                <strong>เรียน</strong> <span class="dotted" id="out_to" style="min-width: 300px; text-align: left;"></span>
+            <div class="flex-line" style="margin-top: 6px;">
+                <strong>เรื่อง</strong><span>ขอชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ</span>
+            </div>
+            <div class="flex-line">
+                <strong>เรียน</strong><span class="line-fill" id="o_s_to"></span>
             </div>
 
-            <div class="indent" style="margin-top: 10px;">
-                ข้าพเจ้า <span class="dotted" id="out_name" style="min-width: 220px;"></span>
-                ตำแหน่ง <span class="dotted" id="out_pos" style="min-width: 180px;"></span>
-                สังกัด <span class="dotted" id="out_dept" style="min-width: 220px;"></span>
-                ขอชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ
-                วันที่ <span class="dotted" id="out_miss_day" style="min-width: 45px;"></span>
-                เดือน <span class="dotted" id="out_miss_month" style="min-width: 100px;"></span>
-                พ.ศ. <span class="dotted" id="out_miss_year" style="min-width: 60px;"></span>
+            <div class="indent-1" style="margin-top: 6px;">
+                ข้าพเจ้า <span class="line-fixed" id="o_s_name" style="width: 185px;"></span>
+                ตำแหน่ง <span class="line-fixed" id="o_s_pos" style="width: 150px;"></span>
+                สังกัด <span class="line-fixed" id="o_s_dept" style="width: 185px;"></span>
+                ขอชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ วันที่
+                <span class="line-fixed" id="o_s_mday" style="width: 40px;"></span>
+                เดือน <span class="line-fixed" id="o_s_mmonth" style="width: 85px;"></span>
+                พ.ศ. <span class="line-fixed" id="o_s_myear" style="width: 50px;"></span>
             </div>
 
-            <div class="checkbox-group">
-                <span class="checkbox-item" id="chk_in">☐ เข้าปฏิบัติงาน</span>
-                <span class="checkbox-item" id="chk_out">☐ เลิกปฏิบัติงาน</span>
-                <span class="checkbox-item" id="chk_both">☐ เข้าและเลิกปฏิบัติงาน</span>
+            <div class="chk-row">
+                <span class="chk-item" id="o_chk_in">☐ เข้าปฏิบัติงาน</span>
+                <span class="chk-item" id="o_chk_out">☐ เลิกปฏิบัติงาน</span>
+                <span class="chk-item" id="o_chk_both">☐ เข้าและเลิกปฏิบัติงาน</span>
             </div>
 
-            <div class="indent">
-                และขอรับรองว่าในวันที่ <span class="dotted" id="out_cert_day" style="min-width: 45px;"></span>
-                เดือน <span class="dotted" id="out_cert_month" style="min-width: 100px;"></span>
-                พ.ศ. <span class="dotted" id="out_cert_year" style="min-width: 60px;"></span>
+            <div class="indent-1">
+                และขอรับรองว่าในวันที่ <span class="line-fixed" id="o_s_cday" style="width: 40px;"></span>
+                เดือน <span class="line-fixed" id="o_s_cmonth" style="width: 85px;"></span>
+                พ.ศ. <span class="line-fixed" id="o_s_cyear" style="width: 50px;"></span>
                 ข้าพเจ้าได้เข้ามาปฏิบัติงานจริง
             </div>
 
-            <div style="margin-left: 2.5cm; margin-top: 6px;">
+            <div style="margin-left: 1.8cm; margin-top: 4px;">
                 <strong>เนื่องจาก</strong><br>
-                <span class="checkbox-item" id="rs_forget">☐ ลืมสแกนลายนิ้วมือ</span>
-                <span class="checkbox-item" id="rs_fail">☐ สแกนลายนิ้วมือไม่ได้</span><br>
-                <span class="checkbox-item" id="rs_power">☐ ไฟฟ้าดับ</span>
-                <span class="checkbox-item" id="rs_broken">☐ เครื่องสแกนลายนิ้วมือเสีย</span><br>
-                <span class="checkbox-item" id="rs_other">☐ อื่นๆ <span class="dotted" id="out_other_text" style="min-width: 200px; text-align: left;"></span></span>
+                <span class="chk-item" id="o_rs_forget">☐ ลืมสแกนลายนิ้วมือ</span>
+                <span class="chk-item" id="o_rs_fail">☐ สแกนลายนิ้วมือไม่ได้</span><br>
+                <span class="chk-item" id="o_rs_power">☐ ไฟฟ้าดับ</span>
+                <span class="chk-item" id="o_rs_broken">☐ เครื่องสแกนลายนิ้วมือเสีย</span><br>
+                <span class="chk-item" id="o_rs_other">☐ อื่นๆ <span class="line-fixed" id="o_s_other_txt" style="width: 240px;"></span></span>
             </div>
 
-            <div class="indent" style="margin-top: 8px;">
-                จึงเรียนมาเพื่อโปรดพิจารณา
-            </div>
+            <div class="indent-1" style="margin-top: 4px;">จึงเรียนมาเพื่อโปรดพิจารณา</div>
 
-            <div style="text-align: center; font-weight: bold; margin-top: 12px;">
+            <div style="text-align: center; font-weight: bold; margin-top: 6px;">
                 สถิติการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ ในปีงบประมาณนี้
             </div>
 
-            <table class="stat-table">
+            <table class="form-table" style="width: 88%; margin: 4px auto;">
                 <thead>
                     <tr>
                         <th>ขออนุญาตมาแล้ว<br>(วันทำการ)</th>
@@ -365,30 +527,29 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td id="out_stat_prev">0</td>
-                        <td id="out_stat_curr">1</td>
-                        <td id="out_stat_total">1</td>
+                        <td id="o_s_prev">0</td>
+                        <td id="o_s_curr">1</td>
+                        <td id="o_s_tot">1</td>
                     </tr>
                 </tbody>
             </table>
 
-            <div class="sign-section">
-                <div style="width: 50%; margin-left: auto; text-align: center;">
+            <div class="sign-area">
+                <div class="right-block" style="text-align: center;">
                     ลงชื่อ..........................................................<br>
-                    (<span class="dotted" id="out_sign_name" style="min-width: 200px;"></span>)<br>
-                    ตำแหน่ง <span class="dotted" id="out_sign_pos" style="min-width: 180px;"></span>
+                    (<span class="line-fixed" id="o_s_sname" style="width: 170px;"></span>)<br>
+                    ตำแหน่ง <span class="line-fixed" id="o_s_spos" style="width: 150px;"></span>
                 </div>
-
-                <div class="sign-row">
-                    <div class="sign-box">
-                        <strong>ความเห็นของผู้บังคับบัญชา</strong><br><br>
+                <div class="sign-grid">
+                    <div class="sign-col">
+                        <strong>ความเห็นของผู้บังคับบัญชา</strong><br>
                         ลงชื่อ......................................................<br>
                         (......................................................)<br>
                         ตำแหน่ง..................................................<br>
                         วันที่......................................................
                     </div>
-                    <div class="sign-box">
-                        <strong>ผู้ตรวจสอบ</strong><br><br>
+                    <div class="sign-col">
+                        <strong>ผู้ตรวจสอบ</strong><br>
                         ลงชื่อ......................................................<br>
                         (......................................................)<br>
                         ตำแหน่ง..................................................<br>
@@ -397,100 +558,281 @@
                 </div>
             </div>
         </div>
+
+        <!-- หน้ากระดาษ 2: มมร.บค.03-ใบลา -->
+        <div class="a4-sheet" id="sheet_leave">
+            <div class="right-block">
+                <div class="flex-line"><span>เขียนที่</span><span class="line-fill" id="o_l_place"></span></div>
+                <div class="flex-line">
+                    <span>วันที่</span><span class="line-fixed" id="o_l_day" style="width: 45px;"></span>
+                    <span>เดือน</span><span class="line-fixed" id="o_l_month" style="width: 95px;"></span>
+                    <span>พ.ศ.</span><span class="line-fixed" id="o_l_year" style="width: 55px;"></span>
+                </div>
+            </div>
+
+            <div class="flex-line" style="margin-top: 4px;">
+                <strong>เรื่อง</strong><span class="line-fill" id="o_l_subj"></span>
+            </div>
+            <div class="flex-line">
+                <strong>นมัสการ/เรียน</strong><span>รองอธิการบดี (ผ่านผู้อำนวยการสำนักงานวิทยาเขต,วิทยาลัยศาสนศาสตร์,ศูนย์บริการวิชาการ)</span>
+            </div>
+
+            <div class="indent-1" style="margin-top: 4px;">
+                ด้วยข้าพเจ้า <span class="line-fixed" id="o_l_name" style="width: 165px;"></span>
+                รหัสบุคลากร <span class="line-fixed" id="o_l_code" style="width: 95px;"></span>
+                ตำแหน่ง <span class="line-fixed" id="o_l_pos" style="width: 145px;"></span>
+                สังกัด <span class="line-fixed" id="o_l_dept" style="width: 170px;"></span>
+                ขอลา <span class="line-fixed" id="o_l_type_txt" style="width: 110px;"></span>
+                เนื่องจาก <span class="line-fixed" id="o_l_reason" style="width: 240px;"></span>
+                จึงขออนุญาตลาหยุดปฏิบัติงาน มีกำหนด <span class="line-fixed" id="o_l_days" style="width: 45px;"></span> วัน
+                ตั้งแต่วันที่ <span class="line-fixed" id="o_l_from" style="width: 135px;"></span>
+                จนถึงวันที่ <span class="line-fixed" id="o_l_to" style="width: 135px;"></span>
+            </div>
+
+            <div class="indent-1" style="margin-top: 4px;">
+                ข้าพเจ้าได้ลามาแล้วในปีนี้ รวมครั้งนี้ด้วยเป็น
+                ก. ลาป่วย <span class="line-fixed" id="o_l_tot_sick" style="width: 40px;"></span> วัน
+                ข. ลากิจ <span class="line-fixed" id="o_l_tot_pers" style="width: 40px;"></span> วัน
+                ค. อื่น ๆ <span class="line-fixed" id="o_l_tot_oth" style="width: 40px;"></span> วัน
+            </div>
+
+            <div class="indent-1" style="margin-top: 4px;">
+                ในระหว่างลาหยุดปฏิบัติงานครั้งนี้ ข้าพเจ้าพักอยู่บ้านเลขที่ <span class="line-fixed" id="o_l_no" style="width: 65px;"></span>
+                หมู่ที่ <span class="line-fixed" id="o_l_moo" style="width: 45px;"></span>
+                ตรอก/ซอย <span class="line-fixed" id="o_l_soi" style="width: 115px;"></span>
+                ถนน <span class="line-fixed" id="o_l_road" style="width: 115px;"></span>
+                ตำบล/แขวง <span class="line-fixed" id="o_l_sub" style="width: 115px;"></span>
+                อำเภอ/เขต <span class="line-fixed" id="o_l_dist" style="width: 115px;"></span>
+                จังหวัด <span class="line-fixed" id="o_l_prov" style="width: 115px;"></span>
+                โทรศัพท์ <span class="line-fixed" id="o_l_tel" style="width: 120px;"></span>
+            </div>
+
+            <div class="indent-1" style="margin-top: 4px;">ขอถวายความเคารพอย่างสูง</div>
+
+            <table class="form-table" style="margin-top: 6px;">
+                <thead>
+                    <tr>
+                        <th style="width: 34%;">สถิติการลาในปีนี้</th>
+                        <th style="width: 22%;">ลามาแล้ว (วัน)</th>
+                        <th style="width: 22%;">ลาครั้งนี้ (วัน)</th>
+                        <th style="width: 22%;">รวมเป็น (วัน)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="text-align: left;">ก. ลาป่วย</td>
+                        <td id="o_l_psick">0</td>
+                        <td id="o_l_csick">0</td>
+                        <td id="o_l_rsick">0</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">ข. ลากิจ</td>
+                        <td id="o_l_ppers">0</td>
+                        <td id="o_l_cpers">0</td>
+                        <td id="o_l_rpers">0</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">ค. อื่น ๆ</td>
+                        <td id="o_l_poth">0</td>
+                        <td id="o_l_coth">0</td>
+                        <td id="o_l_roth">0</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="sign-area">
+                <div class="sign-grid">
+                    <div class="sign-col">
+                        <strong>ความเห็นเสนอรองอธิการบดี</strong><br>
+                        ลงชื่อ......................................................<br>
+                        (......................................................)<br>
+                        ตำแหน่ง..................................................<br>
+                        วันที่......................................................
+                    </div>
+                    <div class="sign-col">
+                        <strong>ความเห็นรองอธิการบดี</strong><br>
+                        ลงชื่อ......................................................<br>
+                        (......................................................)<br>
+                        ตำแหน่ง รองอธิการบดี<br>
+                        วันที่......................................................
+                    </div>
+                </div>
+                <div style="text-align: right; font-size: 12pt; margin-top: 4px;">มมร.บค.3</div>
+            </div>
+        </div>
+
     </div>
 
     <script>
-        const fields = [
-            'place', 'day', 'month', 'year', 'to', 'name', 'pos', 'dept',
-            'miss_day', 'miss_month', 'miss_year', 'other_text'
-        ];
+        let currentTab = 'scan';
 
-        function updatePreview() {
-            // อัปเดตข้อความทั่วไป
-            fields.forEach(f => {
-                const val = document.getElementById('in_' + f).value;
-                const outEl = document.getElementById('out_' + f);
-                if (outEl) outEl.textContent = val;
-            });
-
-            // คัดลอกวันที่และชื่อไปยังส่วนรับรองและลายเซ็นอัตโนมัติ
-            document.getElementById('out_cert_day').textContent = document.getElementById('in_miss_day').value;
-            document.getElementById('out_cert_month').textContent = document.getElementById('in_miss_month').value;
-            document.getElementById('out_cert_year').textContent = document.getElementById('in_miss_year').value;
-            document.getElementById('out_sign_name').textContent = document.getElementById('in_name').value;
-            document.getElementById('out_sign_pos').textContent = document.getElementById('in_pos').value;
-
-            // จัดการ Checkbox ช่วงเวลา
-            const timeType = document.getElementById('in_time_type').value;
-            document.getElementById('chk_in').textContent = (timeType === 'in' ? '☑ ' : '☐ ') + 'เข้าปฏิบัติงาน';
-            document.getElementById('chk_out').textContent = (timeType === 'out' ? '☑ ' : '☐ ') + 'เลิกปฏิบัติงาน';
-            document.getElementById('chk_both').textContent = (timeType === 'both' ? '☑ ' : '☐ ') + 'เข้าและเลิกปฏิบัติงาน';
-
-            // จัดการ Checkbox สาเหตุ
-            const reason = document.getElementById('in_reason').value;
-            document.getElementById('other_reason_box').style.display = (reason === 'other') ? 'block' : 'none';
-            
-            document.getElementById('rs_forget').textContent = (reason === 'forget' ? '☑ ' : '☐ ') + 'ลืมสแกนลายนิ้วมือ';
-            document.getElementById('rs_fail').textContent = (reason === 'fail' ? '☑ ' : '☐ ') + 'สแกนลายนิ้วมือไม่ได้';
-            document.getElementById('rs_power').textContent = (reason === 'power' ? '☑ ' : '☐ ') + 'ไฟฟ้าดับ';
-            document.getElementById('rs_broken').textContent = (reason === 'broken' ? '☑ ' : '☐ ') + 'เครื่องสแกนลายนิ้วมือเสีย';
-            
-            const otherText = document.getElementById('in_other_text').value;
-            document.getElementById('rs_other').innerHTML = (reason === 'other' ? '☑ ' : '☐ ') + 
-                `อื่นๆ <span class="dotted" style="min-width: 200px; text-align: left;">${reason === 'other' ? otherText : ''}</span>`;
-
-            // คำนวณสถิติรวม
-            const prev = parseInt(document.getElementById('in_stat_prev').value) || 0;
-            const curr = parseInt(document.getElementById('in_stat_curr').value) || 0;
-            document.getElementById('out_stat_prev').textContent = prev;
-            document.getElementById('out_stat_curr').textContent = curr;
-            document.getElementById('out_stat_total').textContent = prev + curr;
-
-            saveProfile();
+        function switchForm(tab) {
+            currentTab = tab;
+            document.getElementById('tab_scan').classList.toggle('active', tab === 'scan');
+            document.getElementById('tab_leave').classList.toggle('active', tab === 'leave');
+            document.getElementById('form_scan').classList.toggle('active', tab === 'scan');
+            document.getElementById('form_leave').classList.toggle('active', tab === 'leave');
+            document.getElementById('sheet_scan').classList.toggle('active', tab === 'scan');
+            document.getElementById('sheet_leave').classList.toggle('active', tab === 'leave');
         }
 
-        // บันทึกข้อมูลส่วนตัวลง LocalStorage
-        function saveProfile() {
-            const profile = {};
-            document.querySelectorAll('.save-profile').forEach(el => {
-                profile[el.id] = el.value;
-            });
-            localStorage.setItem('user_form_profile', JSON.stringify(profile));
+        function setText(id, val) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val || '';
         }
 
-        // โหลดข้อมูลส่วนตัวเมื่อเปิดหน้าเว็บ
-        function loadProfile() {
-            const saved = localStorage.getItem('user_form_profile');
-            if (saved) {
-                const profile = JSON.parse(saved);
-                Object.keys(profile).forEach(id => {
+        function renderAll() {
+            const place = document.getElementById('c_place').value;
+            const day = document.getElementById('c_day').value;
+            const month = document.getElementById('c_month').value;
+            const year = document.getElementById('c_year').value;
+            const name = document.getElementById('c_name').value;
+            const pos = document.getElementById('c_pos').value;
+            const dept = document.getElementById('c_dept').value;
+
+            // อัปเดตฟอร์ม 1 (ไม่ลงเวลา)
+            setText('o_s_place', place);
+            setText('o_s_day', day);
+            setText('o_s_month', month);
+            setText('o_s_year', year);
+            setText('o_s_to', document.getElementById('s_to').value);
+            setText('o_s_name', name);
+            setText('o_s_pos', pos);
+            setText('o_s_dept', dept);
+            setText('o_s_sname', name);
+            setText('o_s_spos', pos);
+
+            const mday = document.getElementById('s_day').value;
+            const mmonth = document.getElementById('s_month').value;
+            const myear = document.getElementById('s_year').value;
+            setText('o_s_mday', mday);
+            setText('o_s_mmonth', mmonth);
+            setText('o_s_myear', myear);
+            setText('o_s_cday', mday);
+            setText('o_s_cmonth', mmonth);
+            setText('o_s_cyear', myear);
+
+            const tType = document.getElementById('s_time').value;
+            setText('o_chk_in', (tType === 'in' ? '☑ ' : '☐ ') + 'เข้าปฏิบัติงาน');
+            setText('o_chk_out', (tType === 'out' ? '☑ ' : '☐ ') + 'เลิกปฏิบัติงาน');
+            setText('o_chk_both', (tType === 'both' ? '☑ ' : '☐ ') + 'เข้าและเลิกปฏิบัติงาน');
+
+            const reason = document.getElementById('s_reason').value;
+            document.getElementById('s_other_box').style.display = (reason === 'other') ? 'block' : 'none';
+            setText('o_rs_forget', (reason === 'forget' ? '☑ ' : '☐ ') + 'ลืมสแกนลายนิ้วมือ');
+            setText('o_rs_fail', (reason === 'fail' ? '☑ ' : '☐ ') + 'สแกนลายนิ้วมือไม่ได้');
+            setText('o_rs_power', (reason === 'power' ? '☑ ' : '☐ ') + 'ไฟฟ้าดับ');
+            setText('o_rs_broken', (reason === 'broken' ? '☑ ' : '☐ ') + 'เครื่องสแกนลายนิ้วมือเสีย');
+            const otherTxt = reason === 'other' ? document.getElementById('s_other_text').value : '';
+            document.getElementById('o_rs_other').innerHTML = (reason === 'other' ? '☑ ' : '☐ ') +
+                `อื่นๆ <span class="line-fixed" style="width: 240px;">${otherTxt}</span>`;
+
+            const prev = parseInt(document.getElementById('s_prev').value, 10) || 0;
+            const curr = parseInt(document.getElementById('s_curr').value, 10) || 0;
+            setText('o_s_prev', prev);
+            setText('o_s_curr', curr);
+            setText('o_s_tot', prev + curr);
+
+            // อัปเดตฟอร์ม 2 (มมร.บค.03)
+            const lType = document.getElementById('l_type').value;
+            const lTypeMap = {
+                sick: { subj: 'ขออนุญาตลาป่วย', txt: 'ป่วย' },
+                personal: { subj: 'ขออนุญาตลากิจส่วนตัว', txt: 'กิจส่วนตัว' },
+                vacation: { subj: 'ขออนุญาตลาพักผ่อน', txt: 'พักผ่อน' }
+            };
+            setText('o_l_place', place);
+            setText('o_l_day', day);
+            setText('o_l_month', month);
+            setText('o_l_year', year);
+            setText('o_l_subj', lTypeMap[lType].subj);
+            setText('o_l_type_txt', lTypeMap[lType].txt);
+            setText('o_l_name', name);
+            setText('o_l_code', document.getElementById('l_code').value);
+            setText('o_l_pos', pos);
+            setText('o_l_dept', dept);
+            setText('o_l_reason', document.getElementById('l_reason').value);
+
+            const lDays = parseInt(document.getElementById('l_days').value, 10) || 0;
+            setText('o_l_days', document.getElementById('l_days').value);
+            setText('o_l_from', document.getElementById('l_from').value);
+            setText('o_l_to', document.getElementById('l_to').value);
+
+            const psick = parseInt(document.getElementById('l_prev_sick').value, 10) || 0;
+            const ppers = parseInt(document.getElementById('l_prev_pers').value, 10) || 0;
+            const poth = parseInt(document.getElementById('l_prev_oth').value, 10) || 0;
+
+            const csick = lType === 'sick' ? lDays : 0;
+            const cpers = lType === 'personal' ? lDays : 0;
+            const coth = lType === 'vacation' ? lDays : 0;
+
+            setText('o_l_psick', psick);
+            setText('o_l_csick', csick);
+            setText('o_l_rsick', psick + csick);
+            setText('o_l_tot_sick', psick + csick);
+
+            setText('o_l_ppers', ppers);
+            setText('o_l_cpers', cpers);
+            setText('o_l_rpers', ppers + cpers);
+            setText('o_l_tot_pers', ppers + cpers);
+
+            setText('o_l_poth', poth);
+            setText('o_l_coth', coth);
+            setText('o_l_roth', poth + coth);
+            setText('o_l_tot_oth', poth + coth);
+
+            setText('o_l_no', document.getElementById('l_addr_no').value);
+            setText('o_l_moo', document.getElementById('l_addr_moo').value);
+            setText('o_l_soi', document.getElementById('l_addr_soi').value);
+            setText('o_l_road', document.getElementById('l_addr_road').value);
+            setText('o_l_sub', document.getElementById('l_addr_sub').value);
+            setText('o_l_dist', document.getElementById('l_addr_dist').value);
+            setText('o_l_prov', document.getElementById('l_addr_prov').value);
+            setText('o_l_tel', document.getElementById('l_tel').value);
+
+            saveAutoFields();
+        }
+
+        function saveAutoFields() {
+            const data = {};
+            document.querySelectorAll('.auto-save').forEach(el => {
+                data[el.id] = el.value;
+            });
+            localStorage.setItem('mbu_form_profile_v1', JSON.stringify(data));
+        }
+
+        function loadAutoFields() {
+            const raw = localStorage.getItem('mbu_form_profile_v1');
+            if (raw) {
+                const data = JSON.parse(raw);
+                Object.keys(data).forEach(id => {
                     const el = document.getElementById(id);
-                    if (el) el.value = profile[id];
+                    if (el) el.value = data[id];
                 });
             }
-            updatePreview();
+            renderAll();
         }
 
-        function resetForm() {
-            if(confirm('ต้องการล้างข้อมูลในฟอร์มใช่หรือไม่?')) {
-                document.querySelectorAll('input').forEach(i => {
-                    if(!i.classList.contains('save-profile') && i.id !== 'in_year' && i.id !== 'in_miss_year') {
-                        i.value = '';
-                    }
-                });
-                document.getElementById('in_stat_prev').value = 0;
-                document.getElementById('in_stat_curr').value = 1;
-                updatePreview();
-            }
+        function clearForm() {
+            if (!confirm('ล้างข้อมูลที่กรอกในหน้านี้ใช่หรือไม่?')) return;
+            document.querySelectorAll('input').forEach(el => {
+                if (!el.classList.contains('auto-save') && el.id !== 'c_year' && el.id !== 's_year') {
+                    el.value = '';
+                }
+            });
+            document.getElementById('s_prev').value = 0;
+            document.getElementById('s_curr').value = 1;
+            document.getElementById('l_prev_sick').value = 0;
+            document.getElementById('l_prev_pers').value = 0;
+            document.getElementById('l_prev_oth').value = 0;
+            renderAll();
         }
 
-        // ผูก Event ให้ทำงานทันทีที่พิมพ์หรือเปลี่ยนค่า
         document.querySelectorAll('input, select').forEach(el => {
-            el.addEventListener('input', updatePreview);
-            el.addEventListener('change', updatePreview);
+            el.addEventListener('input', renderAll);
+            el.addEventListener('change', renderAll);
         });
 
-        window.onload = loadProfile;
+        window.addEventListener('DOMContentLoaded', loadAutoFields);
     </script>
 </body>
 </html>
