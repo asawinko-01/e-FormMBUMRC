@@ -45,13 +45,28 @@ th{font-size:15px}
 .note{max-width:860px;margin:0 auto 24px;padding:0 14px;color:var(--muted);font-size:14px;line-height:1.6;text-align:center}
 .reset{display:block;margin:0 auto 10px;font:inherit;font-size:15px;line-height:1.4;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer}
 @media (max-width:640px){body{font-size:16px}.paper{padding:22px 16px 28px;margin:6px 0 24px;border-radius:0}.cols{grid-template-columns:1fr}.code{position:static;text-align:right}.ind{padding-left:1em}.w4,.w5{width:100%}}
-@media print{body{background:#fff;color:#000}.bar,.note,.reset{display:none}.paper{box-shadow:none;margin:0;max-width:none;padding:10mm}.f{border-bottom-color:#000}}
+.tools{display:flex;gap:10px;justify-content:center;align-items:center;padding:4px 12px 6px;flex-wrap:wrap}
+.tools button{font:inherit;font-size:16px;line-height:1.4;padding:10px 18px;border-radius:8px;cursor:pointer;border:1.5px solid var(--accent)}
+.tools .main{background:var(--accent);color:var(--paper);font-weight:600}
+.tools .sec{background:transparent;color:var(--accent)}
+.tools .danger{background:#b3261e;border-color:#b3261e;color:#fff;font-weight:600}
+.tools button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.tools[hidden],.tools button[hidden]{display:none}
+.status{width:100%;text-align:center;color:var(--muted);font-size:14px;line-height:1.5}
+@media print{@page{size:A4;margin:10mm}body{background:#fff;color:#000;font-size:15px;line-height:1.9}.bar,.note,.reset,.tools{display:none!important}.paper{box-shadow:none;margin:0;max-width:none;padding:10mm}.f{border-bottom-color:#000}}
 </style>
 </head>
 <body>
 <div class="bar" role="tablist">
 <button role="tab" id="t1" aria-selected="true" aria-controls="p1">แบบชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ</button>
 <button role="tab" id="t2" aria-selected="false" aria-controls="p2">แบบใบลา (มมร.บค.3)</button>
+</div>
+<div class="tools">
+<button type="button" class="main" id="pr">🖨 พิมพ์ / บันทึกเป็น PDF</button>
+<button type="button" class="sec" id="rs">ล้างข้อมูลในแบบฟอร์มนี้</button>
+<button type="button" class="danger" id="rs-ok" hidden>ยืนยัน ล้างข้อมูล</button>
+<button type="button" class="sec" id="rs-no" hidden>ยกเลิก</button>
+<div class="status" id="st" role="status">ข้อมูลที่กรอกจะถูกบันทึกอัตโนมัติไว้ในเครื่องของคุณ</div>
 </div>
 
 <!-- ฟอร์มที่ 1 -->
@@ -170,28 +185,42 @@ th{font-size:15px}
 </div>
 </form>
 
-<button class="reset" id="rs" type="button">ล้างข้อมูลที่กรอกในแบบฟอร์มนี้</button>
-<p class="note">ข้อมูลที่กรอกอยู่ในเบราว์เซอร์ของคุณเท่านั้น ไม่ถูกส่งไปที่ใด หากต้องการพิมพ์หรือบันทึกเป็น PDF ให้ใช้เมนู Export → PDF ของหน้านี้</p>
+<p class="note">เวลาพิมพ์ ในหน้าต่างพิมพ์ให้เลือก "บันทึกเป็น PDF" หากต้องการไฟล์ PDF</p>
 
 <script>
 (function(){
 var tabs=[document.getElementById('t1'),document.getElementById('t2')];
 var pages=[document.getElementById('p1'),document.getElementById('p2')];
-var cur=0;
-function show(i){cur=i;tabs.forEach(function(t,k){t.setAttribute('aria-selected',k===i);pages[k].hidden=k!==i;});}
+var cur=0,KEY='mmr-forms-v1',st=document.getElementById('st'),tm;
+var rs=document.getElementById('rs'),ok=document.getElementById('rs-ok'),no=document.getElementById('rs-no');
+function msg(t){st.textContent=t;}
+function snap(){var d={};pages.forEach(function(p){d[p.id]={v:[].map.call(p.querySelectorAll('input'),function(i){return i.type==='checkbox'?i.checked:i.value;}),o:[].map.call(p.querySelectorAll('.opt'),function(x){return x.getAttribute('aria-pressed')==='true';})};});return d;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(snap()));msg('✓ บันทึกอัตโนมัติแล้ว');}catch(e){msg('เบราว์เซอร์นี้ไม่อนุญาตให้บันทึกอัตโนมัติ');}}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;
+ pages.forEach(function(p){var x=d[p.id];if(!x)return;
+  p.querySelectorAll('input').forEach(function(i,k){if(i.type==='checkbox')i.checked=!!x.v[k];else i.value=x.v[k]||'';});
+  p.querySelectorAll('.opt').forEach(function(o,k){o.setAttribute('aria-pressed',!!x.o[k]);});});
+ msg('✓ นำข้อมูลที่บันทึกไว้ครั้งก่อนกลับมาให้แล้ว');}catch(e){}}
+function show(i){cur=i;tabs.forEach(function(t,k){t.setAttribute('aria-selected',k===i);pages[k].hidden=k!==i;});askOff();}
 tabs.forEach(function(t,i){t.addEventListener('click',function(){show(i);});});
 document.querySelectorAll('.opt').forEach(function(o){
  function tg(){var on=o.getAttribute('aria-pressed')==='true';
   o.parentNode.querySelectorAll('.opt').forEach(function(x){x.setAttribute('aria-pressed','false');});
-  o.setAttribute('aria-pressed',on?'false':'true');}
+  o.setAttribute('aria-pressed',on?'false':'true');save();}
  o.addEventListener('click',tg);
  o.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg();}});
 });
-document.getElementById('rs').addEventListener('click',function(){
- var p=pages[cur];
+document.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(save,300);});
+document.addEventListener('change',save);
+document.getElementById('pr').addEventListener('click',function(){window.print();});
+function askOff(){rs.hidden=false;ok.hidden=true;no.hidden=true;}
+rs.addEventListener('click',function(){rs.hidden=true;ok.hidden=false;no.hidden=false;ok.focus();msg('ข้อมูลที่กรอกในแบบฟอร์มนี้จะหายทั้งหมด');});
+no.addEventListener('click',function(){askOff();msg('ยกเลิกแล้ว ข้อมูลยังอยู่ครบ');});
+ok.addEventListener('click',function(){var p=pages[cur];
  p.querySelectorAll('input').forEach(function(i){if(i.type==='checkbox')i.checked=false;else i.value='';});
  p.querySelectorAll('.opt').forEach(function(x){x.setAttribute('aria-pressed','false');});
-});
+ askOff();save();msg('✓ ล้างข้อมูลแล้ว');});
+load();
 })();
 </script>
 </body>
