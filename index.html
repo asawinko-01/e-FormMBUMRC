@@ -5,10 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ระบบกรอกแบบฟอร์มลง PDF ต้นฉบับ</title>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-    <!-- pdf-lib & fontkit สำหรับเขียนข้อความลง PDF จริง -->
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
-    <!-- pdf.js สำหรับแสดงพื้นหลัง PDF และคลิกหาพิกัด (x, y) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
@@ -169,10 +167,9 @@
 
         let activeTab = 'scan';
         let customPdfBytes = null;
-        let currentPageHeight = 842; // ความสูงมาตรฐาน A4 (pt)
+        let currentPageHeight = 842;
         let renderScale = 1.15;
 
-        // อัปโหลดไฟล์ PDF ต้นฉบับด้วยตัวเอง (กรณีทดสอบแบบเปิดไฟล์ HTML ตรงๆ)
         document.getElementById('manual_pdf').addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (file) {
@@ -192,7 +189,6 @@
             buildAndPreview(false);
         }
 
-        // คลิกบน Canvas เพื่ออ่านพิกัด PDF จริง (หน่วย point, มุมซ้ายล่าง = 0,0)
         document.getElementById('pdf_canvas').addEventListener('click', (e) => {
             const rect = e.target.getBoundingClientRect();
             const pdfX = Math.round((e.clientX - rect.left) / renderScale);
@@ -201,13 +197,11 @@
         });
 
         async function buildAndPreview(openToPrint = false) {
-            // บันทึกโปรไฟล์ลง LocalStorage
             const prof = {};
             document.querySelectorAll('.save').forEach(el => prof[el.id] = el.value);
             localStorage.setItem('mbu_pdf_bg_profile', JSON.stringify(prof));
 
             try {
-                // 1. โหลดไฟล์ PDF ต้นฉบับ
                 let pdfBytes = customPdfBytes;
                 if (!pdfBytes) {
                     const pdfPath = activeTab === 'scan' ? './form_scan.pdf' : './form_leave.pdf';
@@ -216,19 +210,17 @@
                     pdfBytes = await res.arrayBuffer();
                 }
 
-                // 2. โหลดฟอนต์ภาษาไทย (Sarabun-Regular.ttf)
                 const fontRes = await fetch('./Sarabun-Regular.ttf');
                 if (!fontRes.ok) throw new Error('ไม่พบไฟล์ Sarabun-Regular.ttf ในโฟลเดอร์เดียวกัน');
                 const fontBytes = await fontRes.arrayBuffer();
 
-                // 3. เขียนข้อความลงบน PDF ต้นฉบับ
                 const pdfDoc = await PDFDocument.load(pdfBytes);
                 pdfDoc.registerFontkit(fontkit);
                 const thaiFont = await pdfDoc.embedFont(fontBytes);
                 const page = pdfDoc.getPages()[0];
                 currentPageHeight = page.getHeight();
 
-                const draw = (text, x, y, size = 15) => {
+                const draw = (text, x, y, size = 13.5) => {
                     if (!text) return;
                     page.drawText(String(text), { x, y, size, font: thaiFont, color: rgb(0, 0, 0) });
                 };
@@ -242,47 +234,59 @@
                 const dept = document.getElementById('department').value;
 
                 if (activeTab === 'scan') {
-                    // *** จูนตัวเลข (x, y) ตรงนี้จากค่าที่คลิกได้บนหน้า PDF ***
-                    draw(place, 340, 748);
-                    draw(day, 325, 726);
-                    draw(month, 385, 726);
-                    draw(year, 485, 726);
-                    draw(document.getElementById('s_to').value, 115, 682);
-                    draw(name, 145, 650);
-                    draw(pos, 375, 650);
-                    draw(dept, 115, 628);
+                    // พิกัดที่ปรับตรงกับแบบฟอร์มชี้แจงไม่ลงเวลาฯ
+                    draw(place, 415, 720);
+                    draw(day, 372, 699);
+                    draw(month, 422, 699);
+                    draw(year, 495, 699);
+
+                    draw(document.getElementById('s_to').value, 115, 650);
+                    draw(name, 165, 626);
+                    draw(pos, 415, 626);
+                    draw(dept, 115, 603);
 
                     const mday = document.getElementById('s_mday').value;
                     const mmonth = document.getElementById('s_mmonth').value;
                     const myear = document.getElementById('s_myear').value;
-                    draw(mday, 370, 628);
-                    draw(mmonth, 425, 628);
-                    draw(myear, 505, 628);
+                    draw(mday, 108, 581);
+                    draw(mmonth, 175, 581);
+                    draw(myear, 265, 581);
 
+                    // ช่วงเวลา
                     const t = document.getElementById('s_time').value;
-                    if (t === 'in') draw('/', 142, 603, 16);
-                    if (t === 'out') draw('/', 242, 603, 16);
-                    if (t === 'both') draw('/', 342, 603, 16);
+                    if (t === 'in') draw('/', 137, 556, 14);
+                    if (t === 'out') draw('/', 277, 556, 14);
+                    if (t === 'both') draw('/', 419, 556, 14);
 
+                    // รับรองวันที่เข้ามาปฏิบัติงานจริง
+                    draw(mday, 222, 531);
+                    draw(mmonth, 275, 531);
+                    draw(myear, 348, 531);
+                    draw(name, 425, 531);
+
+                    // สาเหตุ
                     const r = document.getElementById('s_reason').value;
-                    if (r === 'forget') draw('/', 142, 535, 16);
-                    if (r === 'fail') draw('/', 275, 535, 16);
-                    if (r === 'power') draw('/', 142, 513, 16);
-                    if (r === 'broken') draw('/', 275, 513, 16);
+                    if (r === 'forget') draw('/', 137, 483, 14);
+                    if (r === 'fail') draw('/', 277, 483, 14);
+                    if (r === 'power') draw('/', 419, 483, 14);
+                    if (r === 'broken') draw('/', 137, 461, 14);
                     if (r === 'other') {
-                        draw('/', 142, 491, 16);
-                        draw(document.getElementById('s_other').value, 195, 491);
+                        draw('/', 277, 461, 14);
+                        draw(document.getElementById('s_other').value, 325, 461);
                     }
 
+                    // ตารางสถิติ
                     const prev = parseInt(document.getElementById('s_prev').value) || 0;
                     const curr = parseInt(document.getElementById('s_curr').value) || 0;
-                    draw(prev, 185, 385);
-                    draw(curr, 305, 385);
-                    draw(prev + curr, 425, 385);
-                    draw(name, 345, 295);
-                    draw(pos, 355, 273);
+                    draw(prev, 185, 360);
+                    draw(curr, 305, 360);
+                    draw(prev + curr, 425, 360);
+
+                    // ลงชื่อด้านล่าง
+                    draw(name, 345, 275);
+                    draw(pos, 355, 253);
                 } else {
-                    // *** จูนตัวเลข (x, y) สำหรับ มมร.บค.03-ใบลา ***
+                    // พิกัดสำหรับ มมร.บค.03-ใบลา
                     draw(place, 345, 755);
                     draw(day, 325, 733);
                     draw(month, 385, 733);
@@ -308,7 +312,6 @@
                 if (openToPrint) {
                     window.open(blobUrl, '_blank');
                 } else {
-                    // แสดงผล PDF บน Canvas ฝั่งขวา
                     const loadingTask = pdfjsLib.getDocument(blobUrl);
                     const pdf = await loadingTask.promise;
                     const p1 = await pdf.getPage(1);
