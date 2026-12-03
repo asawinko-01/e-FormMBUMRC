@@ -1,342 +1,198 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบกรอกแบบฟอร์มลง PDF ต้นฉบับ</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-    <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <style>
-        * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
-        body { margin: 0; background: #e2e8f0; display: flex; height: 100vh; overflow: hidden; }
-        
-        .left-panel {
-            width: 40%; background: #fff; padding: 18px;
-            overflow-y: auto; border-right: 1px solid #cbd5e1;
-        }
-        .right-panel {
-            width: 60%; padding: 16px; display: flex; flex-direction: column;
-            align-items: center; overflow-y: auto;
-        }
-        h2 { margin: 0 0 12px 0; font-size: 20px; color: #0f172a; }
-        .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-        .tab-btn {
-            flex: 1; padding: 9px; border: 1px solid #cbd5e1;
-            background: #f8fafc; border-radius: 6px; font-weight: bold; cursor: pointer;
-        }
-        .tab-btn.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
-        .form-group { margin-bottom: 8px; }
-        .row { display: flex; gap: 8px; }
-        .row .form-group { flex: 1; }
-        label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 2px; color: #334155; }
-        input, select {
-            width: 100%; padding: 6px 8px; border: 1px solid #94a3b8;
-            border-radius: 5px; font-size: 14px;
-        }
-        .btn-bar { display: flex; gap: 8px; margin-top: 12px; position: sticky; bottom: 0; background: #fff; padding-top: 8px; }
-        .btn-primary {
-            flex: 2; padding: 10px; background: #15803d; color: #fff;
-            border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer;
-        }
-        .btn-primary:hover { background: #166534; }
-        .btn-secondary {
-            flex: 1; padding: 10px; background: #0f172a; color: #fff;
-            border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer;
-        }
-        .coord-bar {
-            width: 100%; max-width: 700px; background: #1e293b; color: #f8fafc;
-            padding: 8px 14px; border-radius: 6px; margin-bottom: 10px;
-            display: flex; justify-content: space-between; align-items: center; font-size: 14px;
-        }
-        .coord-badge { background: #ef4444; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
-        #canvas_wrap { position: relative; box-shadow: 0 4px 14px rgba(0,0,0,0.2); background: #fff; }
-        canvas { display: block; cursor: crosshair; }
-        .hint { font-size: 12px; color: #64748b; margin-bottom: 10px; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>แบบฟอร์มออนไลน์ มมร.</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9ebf0;--paper:#fff;--ink:#1a1a1a;--muted:#5b6070;--line:#222;--accent:#1f3a6e;--focus:#e8eefc;--sel:#1f3a6e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171c;--ink:#ececec;--paper:#20232b;--muted:#9aa0b0;--line:#aab;--accent:#9db7f0;--focus:#2b3550;--sel:#9db7f0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15171c;--ink:#ececec;--paper:#20232b;--muted:#9aa0b0;--line:#aab;--accent:#9db7f0;--focus:#2b3550;--sel:#9db7f0;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun','Noto Sans Thai','Tahoma',sans-serif;font-size:17px;line-height:2.1}
+.bar{display:flex;gap:8px;justify-content:center;padding:14px 12px 6px;flex-wrap:wrap}
+.bar button{font:inherit;font-size:16px;line-height:1.4;padding:9px 16px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;cursor:pointer}
+.bar button[aria-selected="true"]{background:var(--accent);color:var(--paper)}
+.bar button:focus-visible,.f:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.paper{max-width:860px;margin:10px auto 40px;background:var(--paper);padding:38px 44px 44px;border-radius:4px;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+.paper[hidden]{display:none}
+.r{text-align:right}.c{text-align:center}
+.f{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1.5px dotted var(--line);border-radius:0;padding:0 3px;line-height:1.5;text-align:center;min-width:0;max-width:100%}
+.f:focus{background:var(--focus);outline:none;border-bottom-style:solid}
+.w1{width:3.2em}.w2{width:9em}.w3{width:4.6em}.w4{width:14em}.w5{width:20em}.w6{width:7em}.w7{width:11em}
+.fill{width:100%;display:block}
+.row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.grow{flex:1;min-width:8em}
+.ttl{text-align:center;font-weight:700;font-size:20px;margin:0 0 6px}
+.ind{padding-left:2.2em}
+.ck{display:inline-flex;align-items:center;gap:6px;margin-right:14px;cursor:pointer;white-space:nowrap}
+.ck input{width:18px;height:18px;accent-color:var(--accent)}
+.code{position:absolute;right:44px;top:32px;font-weight:700}
+.rel{position:relative}
+.opt{cursor:pointer;padding:0 5px;border-radius:50%/60%;border:2px solid transparent}
+.opt[aria-pressed="true"]{border-color:var(--sel);color:var(--sel);font-weight:600}
+.opt:focus-visible{outline:3px solid var(--accent)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px 40px}
+.cols h4{margin:0;text-decoration:underline;font-weight:400}
+table{border-collapse:collapse;width:100%;margin-top:4px}
+th,td{border:1.5px solid var(--line);padding:2px 6px;text-align:center;font-weight:400;line-height:1.6}
+th{font-size:15px}
+.sig{text-align:center;margin-top:30px}
+.sig .row{justify-content:center}
+.note{max-width:860px;margin:0 auto 24px;padding:0 14px;color:var(--muted);font-size:14px;line-height:1.6;text-align:center}
+.reset{display:block;margin:0 auto 10px;font:inherit;font-size:15px;line-height:1.4;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer}
+@media (max-width:640px){body{font-size:16px}.paper{padding:22px 16px 28px;margin:6px 0 24px;border-radius:0}.cols{grid-template-columns:1fr}.code{position:static;text-align:right}.ind{padding-left:1em}.w4,.w5{width:100%}}
+@media print{body{background:#fff;color:#000}.bar,.note,.reset{display:none}.paper{box-shadow:none;margin:0;max-width:none;padding:10mm}.f{border-bottom-color:#000}}
+</style>
 </head>
 <body>
+<div class="bar" role="tablist">
+<button role="tab" id="t1" aria-selected="true" aria-controls="p1">แบบชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ</button>
+<button role="tab" id="t2" aria-selected="false" aria-controls="p2">แบบใบลา (มมร.บค.3)</button>
+</div>
 
-    <div class="left-panel">
-        <h2>ระบบกรอกแบบฟอร์มลง PDF</h2>
+<!-- ฟอร์มที่ 1 -->
+<form class="paper" id="p1" autocomplete="off" onsubmit="return false">
+<h1 class="ttl">แบบชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ</h1>
+<div class="r">
+<div class="row" style="justify-content:flex-end">เขียนที่<input class="f w5" aria-label="เขียนที่"></div>
+<div class="row" style="justify-content:flex-end">วันที่<input class="f w1" aria-label="วันที่">เดือน<input class="f w2" aria-label="เดือน">พ.ศ.<input class="f w3" aria-label="พ.ศ."></div>
+</div>
+<div class="row">เรื่อง&nbsp;&nbsp;ขอชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ</div>
+<div class="row">เรียน<input class="f grow" aria-label="เรียน"></div>
+<div class="row ind">ข้าพเจ้า<input class="f grow" aria-label="ข้าพเจ้า">ตำแหน่ง<input class="f w4" aria-label="ตำแหน่ง"></div>
+<div class="row">สังกัด<input class="f grow" aria-label="สังกัด">ขอชี้แจงการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ</div>
+<div class="row">วันที่<input class="f w1" aria-label="วันที่">เดือน<input class="f w2" aria-label="เดือน">พ.ศ.<input class="f w3" aria-label="พ.ศ."></div>
+<div class="row" style="margin-top:2px">
+<label class="ck"><input type="checkbox">เข้าปฏิบัติงาน</label>
+<label class="ck"><input type="checkbox">เลิกปฏิบัติงาน</label>
+<label class="ck"><input type="checkbox">เข้าและเลิกปฏิบัติงาน</label></div>
+<div class="row">และขอรับรองว่าในวันที่<input class="f w1" aria-label="วันที่">เดือน<input class="f w2" aria-label="เดือน">พ.ศ.<input class="f w3" aria-label="พ.ศ.">ข้าพเจ้า<input class="f grow" aria-label="ข้าพเจ้า"></div>
+<div class="row">ได้เข้ามาปฏิบัติงานจริง</div>
+<div class="row">เนื่องจาก
+<label class="ck"><input type="checkbox">ลืมสแกนลายนิ้วมือ</label>
+<label class="ck"><input type="checkbox">สแกนลายนิ้วมือไม่ได้</label>
+<label class="ck"><input type="checkbox">ไฟฟ้าดับ</label></div>
+<div class="row">
+<label class="ck"><input type="checkbox">เครื่องสแกนลายนิ้วมือเสีย</label>
+<label class="ck" style="margin-right:4px"><input type="checkbox">อื่นๆ</label><input class="f w5" aria-label="อื่นๆ"></div>
+<div class="ind">จึงเรียนมาเพื่อโปรดพิจารณา</div>
+<div class="sig">
+<div class="row">ลงชื่อ<input class="f w4" aria-label="ลงชื่อ"></div>
+<div class="row">(<input class="f w4" aria-label="ชื่อ-สกุล">)</div>
+</div>
+<div class="cols" style="margin-top:24px">
+<div>
+<div style="font-weight:600">สถิติการไม่ลงเวลาปฏิบัติงานด้วยเครื่องสแกนลายนิ้วมือ</div>
+<div>ในปีงบประมาณนี้</div>
+<table>
+<tr><th>ขออนุญาตมาแล้ว<br>(วันทำการ)</th><th>ขออนุญาตครั้งนี้<br>(วันทำการ)</th><th>รวมเป็น<br>(วันทำการ)</th></tr>
+<tr><td><input class="f fill" aria-label="ขออนุญาตมาแล้ว (วันทำการ)" inputmode="numeric"></td><td><input class="f fill" aria-label="ขออนุญาตครั้งนี้ (วันทำการ)" inputmode="numeric"></td><td><input class="f fill" aria-label="รวมเป็น (วันทำการ)" inputmode="numeric"></td></tr>
+</table>
+<div style="margin-top:14px">
+<div class="row">ลงชื่อ<input class="f grow" aria-label="ลงชื่อ">ผู้ตรวจสอบ</div>
+<div class="row">(<input class="f grow" aria-label="ชื่อ-สกุลผู้ตรวจสอบ">)</div>
+<div class="row">ตำแหน่ง<input class="f grow" aria-label="ตำแหน่งผู้ตรวจสอบ"></div>
+<div class="row">วันที่<input class="f grow" aria-label="วันที่ผู้ตรวจสอบ"></div>
+</div>
+</div>
+<div>
+<div style="font-weight:600">ความเห็นของผู้บังคับบัญชา</div>
+<input class="f fill" style="text-align:left" aria-label="ความเห็นของผู้บังคับบัญชา บรรทัด 1">
+<input class="f fill" style="text-align:left" aria-label="ความเห็นของผู้บังคับบัญชา บรรทัด 2">
+<div style="margin-top:14px">
+<div class="row">ลงชื่อ<input class="f grow" aria-label="ลงชื่อผู้บังคับบัญชา"></div>
+<div class="row">(<input class="f grow" aria-label="ชื่อ-สกุลผู้บังคับบัญชา">)</div>
+<div class="row">ตำแหน่ง<input class="f grow" aria-label="ตำแหน่งผู้บังคับบัญชา"></div>
+<div class="row">วันที่<input class="f grow" aria-label="วันที่ผู้บังคับบัญชา"></div>
+</div>
+</div>
+</div>
+</form>
 
-        <div class="tabs">
-            <button class="tab-btn active" id="tab_scan" onclick="switchTab('scan')">แบบชี้แจงไม่ลงเวลาฯ</button>
-            <button class="tab-btn" id="tab_leave" onclick="switchTab('leave')">ใบลา (มมร.บค.03)</button>
-        </div>
+<!-- ฟอร์มที่ 2 -->
+<form class="paper rel" id="p2" autocomplete="off" onsubmit="return false" hidden>
+<div class="code">มมร.บค.3</div>
+<div class="r" style="margin-top:36px">
+<div class="row" style="justify-content:flex-end">เขียนที่<input class="f w5" aria-label="เขียนที่"></div>
+<div class="row" style="justify-content:flex-end">วันที่<input class="f w1" aria-label="วันที่">เดือน<input class="f w2" aria-label="เดือน">พ.ศ.<input class="f w3" aria-label="พ.ศ."></div>
+</div>
+<div class="row">เรื่อง&nbsp;&nbsp;
+<span class="opt" role="button" tabindex="0" aria-pressed="false">ขออนุญาต</span>/<span class="opt" role="button" tabindex="0" aria-pressed="false">ลาป่วย</span>/<span class="opt" role="button" tabindex="0" aria-pressed="false">ลากิจส่วนตัว</span>/<span class="opt" role="button" tabindex="0" aria-pressed="false">ลาพักผ่อน</span></div>
+<div>นมัสการ/เรียน&nbsp;&nbsp;รองอธิการบดี (ผ่านผู้อำนวยการสำนักงานวิทยาเขต,วิทยาลัยศาสนศาสตร์,ศูนย์บริการวิชาการ)</div>
+<div class="row ind" style="margin-top:8px">ด้วยข้าพเจ้า<input class="f grow" aria-label="ด้วยข้าพเจ้า">รหัสบุคลากร<input class="f w7" aria-label="รหัสบุคลากร"></div>
+<div class="row">ตำแหน่ง<input class="f grow" aria-label="ตำแหน่ง">สังกัด<input class="f grow" aria-label="สังกัด"></div>
+<div class="row">ขอลา<input class="f w4" aria-label="ขอลา">เนื่องจาก (ระบุเหตุผลของการลาป่วยหรือลากิจส่วนตัว)<input class="f grow" aria-label="เหตุผลการลา"></div>
+<input class="f fill" style="text-align:left" aria-label="เหตุผลการลา (ต่อ)">
+<div class="row">จึงขออนุญาตลาหยุดปฏิบัติงาน มีกำหนด<input class="f w3" aria-label="จำนวนวัน">วัน ตั้งแต่วันที่<input class="f w6" aria-label="ตั้งแต่วันที่">เดือน<input class="f w2" aria-label="เดือน">พ.ศ.<input class="f w3" aria-label="พ.ศ."></div>
+<div class="row">จนถึงวันที่<input class="f w6" aria-label="จนถึงวันที่">เดือน<input class="f w2" aria-label="เดือน">พ.ศ.<input class="f w3" aria-label="พ.ศ.">ครั้งสุดท้ายข้าพเจ้าได้ลา<input class="f grow" aria-label="ครั้งสุดท้ายข้าพเจ้าได้ลา"></div>
+<div class="row">เมื่อวันที่<input class="f w6" aria-label="เมื่อวันที่">เดือน<input class="f w2" aria-label="เดือน">พ.ศ.<input class="f w3" aria-label="พ.ศ.">ถึงวันที่<input class="f w6" aria-label="ถึงวันที่">เดือน<input class="f w2" aria-label="เดือน">พ.ศ.<input class="f w3" aria-label="พ.ศ."></div>
+<div class="cols" style="margin-top:14px;padding:0 4%">
+<div><div class="c">ข้าพเจ้าได้ลามาแล้วในปีนี้</div>
+<div class="row">ก. ลาป่วย<input class="f w2" aria-label="ลามาแล้ว ลาป่วย">วัน</div>
+<div class="row">ข. ลากิจ<input class="f w2" aria-label="ลามาแล้ว ลากิจ">วัน</div>
+<div class="row">ค. อื่น ๆ<input class="f w2" aria-label="ลามาแล้ว อื่น ๆ">วัน</div></div>
+<div><div class="c">รวมครั้งนี้ด้วยเป็น</div>
+<div class="row">ก. ลาป่วย<input class="f w2" aria-label="รวม ลาป่วย">วัน</div>
+<div class="row">ข. ลากิจ<input class="f w2" aria-label="รวม ลากิจ">วัน</div>
+<div class="row">ค. อื่น ๆ<input class="f w2" aria-label="รวม อื่น ๆ">วัน</div></div>
+</div>
+<div class="row ind" style="margin-top:14px">ในระหว่างลาหยุดปฏิบัติงานครั้งนี้ ข้าพเจ้าพักอยู่บ้านเลขที่<input class="f w7" aria-label="บ้านเลขที่">หมู่ที่<input class="f w6" aria-label="หมู่ที่"></div>
+<div class="row">ตรอก / ซอย<input class="f w7" aria-label="ตรอก / ซอย">ถนน<input class="f w7" aria-label="ถนน">ตำบล / แขวง<input class="f grow" aria-label="ตำบล / แขวง"></div>
+<div class="row">อำเภอ / เขต<input class="f w7" aria-label="อำเภอ / เขต">จังหวัด<input class="f w7" aria-label="จังหวัด">โทรศัพท์<input class="f grow" aria-label="โทรศัพท์" inputmode="tel"></div>
+<div class="c" style="margin-top:12px">ขอถวายความเคารพอย่างสูง</div>
+<div class="sig" style="margin-top:20px">
+<div class="row"><input class="f w5" aria-label="ลงชื่อผู้ขอลา"></div>
+<div class="row">(<input class="f w5" aria-label="ชื่อ-สกุลผู้ขอลา">)</div>
+</div>
+<div class="cols" style="margin-top:22px">
+<div>
+<h4>ความเห็นเสนอรองอธิการบดี</h4>
+<input class="f fill" style="text-align:left" aria-label="ความเห็นเสนอรองอธิการบดี บรรทัด 1">
+<input class="f fill" style="text-align:left" aria-label="ความเห็นเสนอรองอธิการบดี บรรทัด 2">
+<input class="f fill" style="text-align:left" aria-label="ความเห็นเสนอรองอธิการบดี บรรทัด 3">
+<div class="row" style="margin-top:14px">ลงชื่อ<input class="f grow" aria-label="ลงชื่อผู้เสนอความเห็น"></div>
+<div class="row ind">(<input class="f grow" aria-label="ชื่อ-สกุลผู้เสนอความเห็น">)</div>
+<div class="row ind">ตำแหน่ง<input class="f grow" aria-label="ตำแหน่งผู้เสนอความเห็น"></div>
+</div>
+<div>
+<h4>ความเห็นรองอธิการบดี</h4>
+<input class="f fill" style="text-align:left" aria-label="ความเห็นรองอธิการบดี บรรทัด 1">
+<input class="f fill" style="text-align:left" aria-label="ความเห็นรองอธิการบดี บรรทัด 2">
+<input class="f fill" style="text-align:left" aria-label="ความเห็นรองอธิการบดี บรรทัด 3">
+<input class="f fill" style="text-align:left" aria-label="ความเห็นรองอธิการบดี บรรทัด 4">
+<div style="margin-top:14px"><input class="f fill" aria-label="ลงชื่อรองอธิการบดี"></div>
+<div class="c">รองอธิการบดี</div>
+</div>
+</div>
+</form>
 
-        <div class="hint">
-            * ทดสอบบนเครื่อง: เลือกไฟล์ PDF ต้นฉบับเองได้หากยังไม่ได้อัปขึ้น GitHub
-            <input type="file" id="manual_pdf" accept="application/pdf" style="margin-top:4px; font-size:12px;">
-        </div>
+<button class="reset" id="rs" type="button">ล้างข้อมูลที่กรอกในแบบฟอร์มนี้</button>
+<p class="note">ข้อมูลที่กรอกอยู่ในเบราว์เซอร์ของคุณเท่านั้น ไม่ถูกส่งไปที่ใด หากต้องการพิมพ์หรือบันทึกเป็น PDF ให้ใช้เมนู Export → PDF ของหน้านี้</p>
 
-        <!-- ข้อมูลร่วมกัน (บันทึกอัตโนมัติใน LocalStorage) -->
-        <div class="form-group"><label>เขียนที่</label><input type="text" id="place" class="save"></div>
-        <div class="row">
-            <div class="form-group"><label>วันที่</label><input type="text" id="day"></div>
-            <div class="form-group"><label>เดือน</label><input type="text" id="month"></div>
-            <div class="form-group"><label>พ.ศ.</label><input type="text" id="year" value="2569"></div>
-        </div>
-        <div class="row">
-            <div class="form-group"><label>ข้าพเจ้า (ชื่อ-สกุล)</label><input type="text" id="fullname" class="save"></div>
-            <div class="form-group"><label>ตำแหน่ง</label><input type="text" id="position" class="save"></div>
-        </div>
-        <div class="form-group"><label>สังกัด</label><input type="text" id="department" class="save"></div>
-
-        <!-- ส่วนฟอร์ม 1: แบบชี้แจงไม่ลงเวลาฯ -->
-        <div id="sec_scan">
-            <div class="form-group"><label>เรียน</label><input type="text" id="s_to" class="save"></div>
-            <div class="row">
-                <div class="form-group"><label>วันที่ไม่สแกน</label><input type="text" id="s_mday"></div>
-                <div class="form-group"><label>เดือน</label><input type="text" id="s_mmonth"></div>
-                <div class="form-group"><label>พ.ศ.</label><input type="text" id="s_myear" value="2569"></div>
-            </div>
-            <div class="row">
-                <div class="form-group">
-                    <label>ช่วงเวลา</label>
-                    <select id="s_time">
-                        <option value="in">เข้าปฏิบัติงาน</option>
-                        <option value="out">เลิกปฏิบัติงาน</option>
-                        <option value="both">เข้าและเลิกปฏิบัติงาน</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>สาเหตุ</label>
-                    <select id="s_reason">
-                        <option value="forget">ลืมสแกนลายนิ้วมือ</option>
-                        <option value="fail">สแกนลายนิ้วมือไม่ได้</option>
-                        <option value="power">ไฟฟ้าดับ</option>
-                        <option value="broken">เครื่องสแกนเสีย</option>
-                        <option value="other">อื่นๆ</option>
-                    </select>
-                </div>
-            </div>
-            <div class="form-group"><label>ระบุสาเหตุอื่นๆ (ถ้ามี)</label><input type="text" id="s_other"></div>
-            <div class="row">
-                <div class="form-group"><label>ขออนุญาตมาแล้ว (วัน)</label><input type="number" id="s_prev" value="0"></div>
-                <div class="form-group"><label>ครั้งนี้ (วัน)</label><input type="number" id="s_curr" value="1"></div>
-            </div>
-        </div>
-
-        <!-- ส่วนฟอร์ม 2: มมร.บค.03-ใบลา -->
-        <div id="sec_leave" style="display:none;">
-            <div class="row">
-                <div class="form-group"><label>รหัสบุคลากร</label><input type="text" id="l_code" class="save"></div>
-                <div class="form-group">
-                    <label>ประเภทการลา</label>
-                    <select id="l_type">
-                        <option value="ลาป่วย">ลาป่วย</option>
-                        <option value="ลากิจส่วนตัว">ลากิจส่วนตัว</option>
-                        <option value="ลาพักผ่อน">ลาพักผ่อน</option>
-                    </select>
-                </div>
-            </div>
-            <div class="form-group"><label>เนื่องจาก (เหตุผลการลา)</label><input type="text" id="l_reason"></div>
-            <div class="row">
-                <div class="form-group"><label>มีกำหนด (วัน)</label><input type="text" id="l_days"></div>
-                <div class="form-group"><label>ตั้งแต่วันที่</label><input type="text" id="l_from" placeholder="เช่น 5 ธ.ค. 69"></div>
-                <div class="form-group"><label>จนถึงวันที่</label><input type="text" id="l_to" placeholder="เช่น 5 ธ.ค. 69"></div>
-            </div>
-            <div class="row">
-                <div class="form-group"><label>บ้านเลขที่</label><input type="text" id="l_no" class="save"></div>
-                <div class="form-group"><label>หมู่ที่</label><input type="text" id="l_moo" class="save"></div>
-                <div class="form-group"><label>โทรศัพท์</label><input type="text" id="l_tel" class="save"></div>
-            </div>
-        </div>
-
-        <div class="btn-bar">
-            <button class="btn-primary" onclick="buildAndPreview(false)">อัปเดตตัวอย่างบน PDF</button>
-            <button class="btn-secondary" onclick="buildAndPreview(true)">พิมพ์ / ดาวน์โหลด PDF</button>
-        </div>
-    </div>
-
-    <div class="right-panel">
-        <div class="coord-bar">
-            <span>คลิกบนหน้า PDF เพื่อดูพิกัด (x, y) สำหรับจูนให้ตรงเส้นประ</span>
-            <span class="coord-badge" id="coord_display">X: - , Y: -</span>
-        </div>
-        <div id="canvas_wrap">
-            <canvas id="pdf_canvas"></canvas>
-        </div>
-    </div>
-
-    <script>
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        const { PDFDocument, rgb } = PDFLib;
-
-        let activeTab = 'scan';
-        let customPdfBytes = null;
-        let currentPageHeight = 842;
-        let renderScale = 1.15;
-
-        document.getElementById('manual_pdf').addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                customPdfBytes = await file.arrayBuffer();
-                buildAndPreview(false);
-            }
-        });
-
-        function switchTab(tab) {
-            activeTab = tab;
-            customPdfBytes = null;
-            document.getElementById('manual_pdf').value = '';
-            document.getElementById('tab_scan').classList.toggle('active', tab === 'scan');
-            document.getElementById('tab_leave').classList.toggle('active', tab === 'leave');
-            document.getElementById('sec_scan').style.display = tab === 'scan' ? 'block' : 'none';
-            document.getElementById('sec_leave').style.display = tab === 'leave' ? 'block' : 'none';
-            buildAndPreview(false);
-        }
-
-        document.getElementById('pdf_canvas').addEventListener('click', (e) => {
-            const rect = e.target.getBoundingClientRect();
-            const pdfX = Math.round((e.clientX - rect.left) / renderScale);
-            const pdfY = Math.round(currentPageHeight - ((e.clientY - rect.top) / renderScale));
-            document.getElementById('coord_display').textContent = `X: ${pdfX} , Y: ${pdfY}`;
-        });
-
-        async function buildAndPreview(openToPrint = false) {
-            const prof = {};
-            document.querySelectorAll('.save').forEach(el => prof[el.id] = el.value);
-            localStorage.setItem('mbu_pdf_bg_profile', JSON.stringify(prof));
-
-            try {
-                let pdfBytes = customPdfBytes;
-                if (!pdfBytes) {
-                    const pdfPath = activeTab === 'scan' ? './form_scan.pdf' : './form_leave.pdf';
-                    const res = await fetch(pdfPath);
-                    if (!res.ok) throw new Error('กรุณาวางไฟล์ ' + pdfPath + ' ในโฟลเดอร์เดียวกัน หรือเลือกไฟล์จากช่องด้านซ้าย');
-                    pdfBytes = await res.arrayBuffer();
-                }
-
-                const fontRes = await fetch('./Sarabun-Regular.ttf');
-                if (!fontRes.ok) throw new Error('ไม่พบไฟล์ Sarabun-Regular.ttf ในโฟลเดอร์เดียวกัน');
-                const fontBytes = await fontRes.arrayBuffer();
-
-                const pdfDoc = await PDFDocument.load(pdfBytes);
-                pdfDoc.registerFontkit(fontkit);
-                const thaiFont = await pdfDoc.embedFont(fontBytes);
-                const page = pdfDoc.getPages()[0];
-                currentPageHeight = page.getHeight();
-
-                const draw = (text, x, y, size = 13.5) => {
-                    if (!text) return;
-                    page.drawText(String(text), { x, y, size, font: thaiFont, color: rgb(0, 0, 0) });
-                };
-
-                const place = document.getElementById('place').value;
-                const day = document.getElementById('day').value;
-                const month = document.getElementById('month').value;
-                const year = document.getElementById('year').value;
-                const name = document.getElementById('fullname').value;
-                const pos = document.getElementById('position').value;
-                const dept = document.getElementById('department').value;
-
-                if (activeTab === 'scan') {
-                    // พิกัดที่ปรับตรงกับแบบฟอร์มชี้แจงไม่ลงเวลาฯ
-                    draw(place, 415, 720);
-                    draw(day, 372, 699);
-                    draw(month, 422, 699);
-                    draw(year, 495, 699);
-
-                    draw(document.getElementById('s_to').value, 115, 650);
-                    draw(name, 165, 626);
-                    draw(pos, 415, 626);
-                    draw(dept, 115, 603);
-
-                    const mday = document.getElementById('s_mday').value;
-                    const mmonth = document.getElementById('s_mmonth').value;
-                    const myear = document.getElementById('s_myear').value;
-                    draw(mday, 108, 581);
-                    draw(mmonth, 175, 581);
-                    draw(myear, 265, 581);
-
-                    // ช่วงเวลา
-                    const t = document.getElementById('s_time').value;
-                    if (t === 'in') draw('/', 137, 556, 14);
-                    if (t === 'out') draw('/', 277, 556, 14);
-                    if (t === 'both') draw('/', 419, 556, 14);
-
-                    // รับรองวันที่เข้ามาปฏิบัติงานจริง
-                    draw(mday, 222, 531);
-                    draw(mmonth, 275, 531);
-                    draw(myear, 348, 531);
-                    draw(name, 425, 531);
-
-                    // สาเหตุ
-                    const r = document.getElementById('s_reason').value;
-                    if (r === 'forget') draw('/', 137, 483, 14);
-                    if (r === 'fail') draw('/', 277, 483, 14);
-                    if (r === 'power') draw('/', 419, 483, 14);
-                    if (r === 'broken') draw('/', 137, 461, 14);
-                    if (r === 'other') {
-                        draw('/', 277, 461, 14);
-                        draw(document.getElementById('s_other').value, 325, 461);
-                    }
-
-                    // ตารางสถิติ
-                    const prev = parseInt(document.getElementById('s_prev').value) || 0;
-                    const curr = parseInt(document.getElementById('s_curr').value) || 0;
-                    draw(prev, 185, 360);
-                    draw(curr, 305, 360);
-                    draw(prev + curr, 425, 360);
-
-                    // ลงชื่อด้านล่าง
-                    draw(name, 345, 275);
-                    draw(pos, 355, 253);
-                } else {
-                    // พิกัดสำหรับ มมร.บค.03-ใบลา
-                    draw(place, 345, 755);
-                    draw(day, 325, 733);
-                    draw(month, 385, 733);
-                    draw(year, 485, 733);
-                    draw(name, 165, 652);
-                    draw(document.getElementById('l_code').value, 435, 652);
-                    draw(pos, 125, 630);
-                    draw(dept, 345, 630);
-                    draw(document.getElementById('l_type').value, 125, 608);
-                    draw(document.getElementById('l_reason').value, 240, 586);
-                    draw(document.getElementById('l_days').value, 285, 564);
-                    draw(document.getElementById('l_from').value, 365, 564);
-                    draw(document.getElementById('l_to').value, 145, 542);
-                    draw(document.getElementById('l_no').value, 285, 350);
-                    draw(document.getElementById('l_moo').value, 365, 350);
-                    draw(document.getElementById('l_tel').value, 365, 305);
-                }
-
-                const outBytes = await pdfDoc.save();
-                const blob = new Blob([outBytes], { type: 'application/pdf' });
-                const blobUrl = URL.createObjectURL(blob);
-
-                if (openToPrint) {
-                    window.open(blobUrl, '_blank');
-                } else {
-                    const loadingTask = pdfjsLib.getDocument(blobUrl);
-                    const pdf = await loadingTask.promise;
-                    const p1 = await pdf.getPage(1);
-                    const viewport = p1.getViewport({ scale: renderScale });
-                    const canvas = document.getElementById('pdf_canvas');
-                    canvas.width = viewport.width;
-                    canvas.height = viewport.height;
-                    await p1.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-                }
-            } catch (err) {
-                console.warn(err.message);
-            }
-        }
-
-        window.onload = () => {
-            const saved = localStorage.getItem('mbu_pdf_bg_profile');
-            if (saved) {
-                const prof = JSON.parse(saved);
-                Object.keys(prof).forEach(k => {
-                    const el = document.getElementById(k);
-                    if (el) el.value = prof[k];
-                });
-            }
-            buildAndPreview(false);
-        };
-    </script>
+<script>
+(function(){
+var tabs=[document.getElementById('t1'),document.getElementById('t2')];
+var pages=[document.getElementById('p1'),document.getElementById('p2')];
+var cur=0;
+function show(i){cur=i;tabs.forEach(function(t,k){t.setAttribute('aria-selected',k===i);pages[k].hidden=k!==i;});}
+tabs.forEach(function(t,i){t.addEventListener('click',function(){show(i);});});
+document.querySelectorAll('.opt').forEach(function(o){
+ function tg(){var on=o.getAttribute('aria-pressed')==='true';
+  o.parentNode.querySelectorAll('.opt').forEach(function(x){x.setAttribute('aria-pressed','false');});
+  o.setAttribute('aria-pressed',on?'false':'true');}
+ o.addEventListener('click',tg);
+ o.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg();}});
+});
+document.getElementById('rs').addEventListener('click',function(){
+ var p=pages[cur];
+ p.querySelectorAll('input').forEach(function(i){if(i.type==='checkbox')i.checked=false;else i.value='';});
+ p.querySelectorAll('.opt').forEach(function(x){x.setAttribute('aria-pressed','false');});
+});
+})();
+</script>
 </body>
 </html>
