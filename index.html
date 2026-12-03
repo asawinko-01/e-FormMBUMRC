@@ -3,46 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบกรอกแบบฟอร์ม PDF ออนไลน์</title>
+    <title>ระบบกรอกแบบฟอร์มลง PDF ต้นฉบับ</title>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-    <!-- โหลด pdf-lib และ fontkit สำหรับรองรับภาษาไทย -->
+    <!-- pdf-lib & fontkit สำหรับเขียนข้อความลง PDF จริง -->
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+    <!-- pdf.js สำหรับแสดงพื้นหลัง PDF และคลิกหาพิกัด (x, y) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         * { box-sizing: border-box; font-family: 'Sarabun', sans-serif; }
-        body { margin: 0; background: #f1f5f9; display: flex; height: 100vh; }
+        body { margin: 0; background: #e2e8f0; display: flex; height: 100vh; overflow: hidden; }
+        
         .left-panel {
-            width: 40%; background: #fff; padding: 20px;
+            width: 40%; background: #fff; padding: 18px;
             overflow-y: auto; border-right: 1px solid #cbd5e1;
         }
         .right-panel {
             width: 60%; padding: 16px; display: flex; flex-direction: column;
+            align-items: center; overflow-y: auto;
         }
         h2 { margin: 0 0 12px 0; font-size: 20px; color: #0f172a; }
-        .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
         .tab-btn {
-            flex: 1; padding: 10px; border: 1px solid #cbd5e1;
+            flex: 1; padding: 9px; border: 1px solid #cbd5e1;
             background: #f8fafc; border-radius: 6px; font-weight: bold; cursor: pointer;
         }
         .tab-btn.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
-        .form-group { margin-bottom: 10px; }
+        .form-group { margin-bottom: 8px; }
         .row { display: flex; gap: 8px; }
         .row .form-group { flex: 1; }
-        label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 3px; }
+        label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 2px; color: #334155; }
         input, select {
-            width: 100%; padding: 7px 9px; border: 1px solid #94a3b8;
+            width: 100%; padding: 6px 8px; border: 1px solid #94a3b8;
             border-radius: 5px; font-size: 14px;
         }
-        .btn-generate {
-            width: 100%; padding: 12px; margin-top: 12px;
-            background: #15803d; color: #fff; border: none;
-            border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer;
+        .btn-bar { display: flex; gap: 8px; margin-top: 12px; position: sticky; bottom: 0; background: #fff; padding-top: 8px; }
+        .btn-primary {
+            flex: 2; padding: 10px; background: #15803d; color: #fff;
+            border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer;
         }
-        .btn-generate:hover { background: #166534; }
-        iframe {
-            width: 100%; height: 100%; border: 1px solid #cbd5e1;
-            border-radius: 8px; background: #fff;
+        .btn-primary:hover { background: #166534; }
+        .btn-secondary {
+            flex: 1; padding: 10px; background: #0f172a; color: #fff;
+            border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer;
         }
+        .coord-bar {
+            width: 100%; max-width: 700px; background: #1e293b; color: #f8fafc;
+            padding: 8px 14px; border-radius: 6px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center; font-size: 14px;
+        }
+        .coord-badge { background: #ef4444; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
+        #canvas_wrap { position: relative; box-shadow: 0 4px 14px rgba(0,0,0,0.2); background: #fff; }
+        canvas { display: block; cursor: crosshair; }
+        .hint { font-size: 12px; color: #64748b; margin-bottom: 10px; }
     </style>
 </head>
 <body>
@@ -51,30 +64,29 @@
         <h2>ระบบกรอกแบบฟอร์มลง PDF</h2>
 
         <div class="tabs">
-            <button class="tab-btn active" id="tab1" onclick="selectTab('scan')">แบบชี้แจงไม่ลงเวลาฯ</button>
-            <button class="tab-btn" id="tab2" onclick="selectTab('leave')">ใบลา (มมร.บค.03)</button>
+            <button class="tab-btn active" id="tab_scan" onclick="switchTab('scan')">แบบชี้แจงไม่ลงเวลาฯ</button>
+            <button class="tab-btn" id="tab_leave" onclick="switchTab('leave')">ใบลา (มมร.บค.03)</button>
         </div>
 
-        <!-- ข้อมูลพื้นฐาน (บันทึกอัตโนมัติในเบราว์เซอร์) -->
-        <div class="form-group">
-            <label>เขียนที่</label>
-            <input type="text" id="place" class="save" placeholder="ระบุสถานที่เขียน">
+        <div class="hint">
+            * ทดสอบบนเครื่อง: เลือกไฟล์ PDF ต้นฉบับเองได้หากยังไม่ได้อัปขึ้น GitHub
+            <input type="file" id="manual_pdf" accept="application/pdf" style="margin-top:4px; font-size:12px;">
         </div>
+
+        <!-- ข้อมูลร่วมกัน (บันทึกอัตโนมัติใน LocalStorage) -->
+        <div class="form-group"><label>เขียนที่</label><input type="text" id="place" class="save"></div>
         <div class="row">
-            <div class="form-group"><label>วันที่</label><input type="text" id="day" placeholder="4"></div>
-            <div class="form-group"><label>เดือน</label><input type="text" id="month" placeholder="ธันวาคม"></div>
+            <div class="form-group"><label>วันที่</label><input type="text" id="day"></div>
+            <div class="form-group"><label>เดือน</label><input type="text" id="month"></div>
             <div class="form-group"><label>พ.ศ.</label><input type="text" id="year" value="2569"></div>
         </div>
         <div class="row">
-            <div class="form-group"><label>ข้าพเจ้า</label><input type="text" id="fullname" class="save" placeholder="ชื่อ-นามสกุล"></div>
-            <div class="form-group"><label>ตำแหน่ง</label><input type="text" id="position" class="save" placeholder="ตำแหน่ง"></div>
+            <div class="form-group"><label>ข้าพเจ้า (ชื่อ-สกุล)</label><input type="text" id="fullname" class="save"></div>
+            <div class="form-group"><label>ตำแหน่ง</label><input type="text" id="position" class="save"></div>
         </div>
-        <div class="form-group">
-            <label>สังกัด</label>
-            <input type="text" id="department" class="save" placeholder="หน่วยงาน/สังกัด">
-        </div>
+        <div class="form-group"><label>สังกัด</label><input type="text" id="department" class="save"></div>
 
-        <!-- ฟอร์มย่อย 1: ไม่ลงเวลา -->
+        <!-- ส่วนฟอร์ม 1: แบบชี้แจงไม่ลงเวลาฯ -->
         <div id="sec_scan">
             <div class="form-group"><label>เรียน</label><input type="text" id="s_to" class="save"></div>
             <div class="row">
@@ -82,99 +94,145 @@
                 <div class="form-group"><label>เดือน</label><input type="text" id="s_mmonth"></div>
                 <div class="form-group"><label>พ.ศ.</label><input type="text" id="s_myear" value="2569"></div>
             </div>
-            <div class="form-group">
-                <label>เวลาที่ไม่ลงเวลา</label>
-                <select id="s_time">
-                    <option value="in">เข้าปฏิบัติงาน</option>
-                    <option value="out">เลิกปฏิบัติงาน</option>
-                    <option value="both">เข้าและเลิกปฏิบัติงาน</option>
-                </select>
+            <div class="row">
+                <div class="form-group">
+                    <label>ช่วงเวลา</label>
+                    <select id="s_time">
+                        <option value="in">เข้าปฏิบัติงาน</option>
+                        <option value="out">เลิกปฏิบัติงาน</option>
+                        <option value="both">เข้าและเลิกปฏิบัติงาน</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>สาเหตุ</label>
+                    <select id="s_reason">
+                        <option value="forget">ลืมสแกนลายนิ้วมือ</option>
+                        <option value="fail">สแกนลายนิ้วมือไม่ได้</option>
+                        <option value="power">ไฟฟ้าดับ</option>
+                        <option value="broken">เครื่องสแกนเสีย</option>
+                        <option value="other">อื่นๆ</option>
+                    </select>
+                </div>
             </div>
-            <div class="form-group">
-                <label>สาเหตุ</label>
-                <select id="s_reason">
-                    <option value="forget">ลืมสแกนลายนิ้วมือ</option>
-                    <option value="fail">สแกนลายนิ้วมือไม่ได้</option>
-                    <option value="power">ไฟฟ้าดับ</option>
-                    <option value="broken">เครื่องสแกนลายนิ้วมือเสีย</option>
-                    <option value="other">อื่นๆ</option>
-                </select>
-            </div>
+            <div class="form-group"><label>ระบุสาเหตุอื่นๆ (ถ้ามี)</label><input type="text" id="s_other"></div>
             <div class="row">
                 <div class="form-group"><label>ขออนุญาตมาแล้ว (วัน)</label><input type="number" id="s_prev" value="0"></div>
                 <div class="form-group"><label>ครั้งนี้ (วัน)</label><input type="number" id="s_curr" value="1"></div>
             </div>
         </div>
 
-        <!-- ฟอร์มย่อย 2: ใบลา มมร.บค.03 -->
+        <!-- ส่วนฟอร์ม 2: มมร.บค.03-ใบลา -->
         <div id="sec_leave" style="display:none;">
             <div class="row">
                 <div class="form-group"><label>รหัสบุคลากร</label><input type="text" id="l_code" class="save"></div>
                 <div class="form-group">
                     <label>ประเภทการลา</label>
                     <select id="l_type">
-                        <option value="sick">ลาป่วย</option>
-                        <option value="personal">ลากิจส่วนตัว</option>
-                        <option value="vacation">ลาพักผ่อน</option>
+                        <option value="ลาป่วย">ลาป่วย</option>
+                        <option value="ลากิจส่วนตัว">ลากิจส่วนตัว</option>
+                        <option value="ลาพักผ่อน">ลาพักผ่อน</option>
                     </select>
                 </div>
             </div>
-            <div class="form-group"><label>เนื่องจาก (เหตุผล)</label><input type="text" id="l_reason"></div>
+            <div class="form-group"><label>เนื่องจาก (เหตุผลการลา)</label><input type="text" id="l_reason"></div>
             <div class="row">
                 <div class="form-group"><label>มีกำหนด (วัน)</label><input type="text" id="l_days"></div>
-                <div class="form-group"><label>ตั้งแต่วันที่</label><input type="text" id="l_from"></div>
-                <div class="form-group"><label>ถึงวันที่</label><input type="text" id="l_to"></div>
+                <div class="form-group"><label>ตั้งแต่วันที่</label><input type="text" id="l_from" placeholder="เช่น 5 ธ.ค. 69"></div>
+                <div class="form-group"><label>จนถึงวันที่</label><input type="text" id="l_to" placeholder="เช่น 5 ธ.ค. 69"></div>
+            </div>
+            <div class="row">
+                <div class="form-group"><label>บ้านเลขที่</label><input type="text" id="l_no" class="save"></div>
+                <div class="form-group"><label>หมู่ที่</label><input type="text" id="l_moo" class="save"></div>
+                <div class="form-group"><label>โทรศัพท์</label><input type="text" id="l_tel" class="save"></div>
             </div>
         </div>
 
-        <button class="btn-generate" onclick="generatePDF()">สร้างเอกสาร PDF พร้อมพิมพ์</button>
+        <div class="btn-bar">
+            <button class="btn-primary" onclick="buildAndPreview(false)">อัปเดตตัวอย่างบน PDF</button>
+            <button class="btn-secondary" onclick="buildAndPreview(true)">พิมพ์ / ดาวน์โหลด PDF</button>
+        </div>
     </div>
 
     <div class="right-panel">
-        <iframe id="pdf_viewer" title="ตัวอย่าง PDF"></iframe>
+        <div class="coord-bar">
+            <span>คลิกบนหน้า PDF เพื่อดูพิกัด (x, y) สำหรับจูนให้ตรงเส้นประ</span>
+            <span class="coord-badge" id="coord_display">X: - , Y: -</span>
+        </div>
+        <div id="canvas_wrap">
+            <canvas id="pdf_canvas"></canvas>
+        </div>
     </div>
 
     <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         const { PDFDocument, rgb } = PDFLib;
-        let activeForm = 'scan';
 
-        function selectTab(type) {
-            activeForm = type;
-            document.getElementById('tab1').classList.toggle('active', type === 'scan');
-            document.getElementById('tab2').classList.toggle('active', type === 'leave');
-            document.getElementById('sec_scan').style.display = type === 'scan' ? 'block' : 'none';
-            document.getElementById('sec_leave').style.display = type === 'leave' ? 'block' : 'none';
+        let activeTab = 'scan';
+        let customPdfBytes = null;
+        let currentPageHeight = 842; // ความสูงมาตรฐาน A4 (pt)
+        let renderScale = 1.15;
+
+        // อัปโหลดไฟล์ PDF ต้นฉบับด้วยตัวเอง (กรณีทดสอบแบบเปิดไฟล์ HTML ตรงๆ)
+        document.getElementById('manual_pdf').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                customPdfBytes = await file.arrayBuffer();
+                buildAndPreview(false);
+            }
+        });
+
+        function switchTab(tab) {
+            activeTab = tab;
+            customPdfBytes = null;
+            document.getElementById('manual_pdf').value = '';
+            document.getElementById('tab_scan').classList.toggle('active', tab === 'scan');
+            document.getElementById('tab_leave').classList.toggle('active', tab === 'leave');
+            document.getElementById('sec_scan').style.display = tab === 'scan' ? 'block' : 'none';
+            document.getElementById('sec_leave').style.display = tab === 'leave' ? 'block' : 'none';
+            buildAndPreview(false);
         }
 
-        async function generatePDF() {
+        // คลิกบน Canvas เพื่ออ่านพิกัด PDF จริง (หน่วย point, มุมซ้ายล่าง = 0,0)
+        document.getElementById('pdf_canvas').addEventListener('click', (e) => {
+            const rect = e.target.getBoundingClientRect();
+            const pdfX = Math.round((e.clientX - rect.left) / renderScale);
+            const pdfY = Math.round(currentPageHeight - ((e.clientY - rect.top) / renderScale));
+            document.getElementById('coord_display').textContent = `X: ${pdfX} , Y: ${pdfY}`;
+        });
+
+        async function buildAndPreview(openToPrint = false) {
             // บันทึกโปรไฟล์ลง LocalStorage
             const prof = {};
             document.querySelectorAll('.save').forEach(el => prof[el.id] = el.value);
-            localStorage.setItem('pdf_form_profile', JSON.stringify(prof));
-
-            // เลือกไฟล์ PDF ต้นฉบับที่วางไว้ในโฟลเดอร์เดียวกัน
-            const pdfFile = activeForm === 'scan' ? './form_scan.pdf' : './form_leave.pdf';
-            const fontFile = './Sarabun-Regular.ttf';
+            localStorage.setItem('mbu_pdf_bg_profile', JSON.stringify(prof));
 
             try {
-                const [pdfBytes, fontBytes] = await Promise.all([
-                    fetch(pdfFile).then(r => r.arrayBuffer()),
-                    fetch(fontFile).then(r => r.arrayBuffer())
-                ]);
+                // 1. โหลดไฟล์ PDF ต้นฉบับ
+                let pdfBytes = customPdfBytes;
+                if (!pdfBytes) {
+                    const pdfPath = activeTab === 'scan' ? './form_scan.pdf' : './form_leave.pdf';
+                    const res = await fetch(pdfPath);
+                    if (!res.ok) throw new Error('กรุณาวางไฟล์ ' + pdfPath + ' ในโฟลเดอร์เดียวกัน หรือเลือกไฟล์จากช่องด้านซ้าย');
+                    pdfBytes = await res.arrayBuffer();
+                }
 
+                // 2. โหลดฟอนต์ภาษาไทย (Sarabun-Regular.ttf)
+                const fontRes = await fetch('./Sarabun-Regular.ttf');
+                if (!fontRes.ok) throw new Error('ไม่พบไฟล์ Sarabun-Regular.ttf ในโฟลเดอร์เดียวกัน');
+                const fontBytes = await fontRes.arrayBuffer();
+
+                // 3. เขียนข้อความลงบน PDF ต้นฉบับ
                 const pdfDoc = await PDFDocument.load(pdfBytes);
                 pdfDoc.registerFontkit(fontkit);
                 const thaiFont = await pdfDoc.embedFont(fontBytes);
                 const page = pdfDoc.getPages()[0];
+                currentPageHeight = page.getHeight();
 
                 const draw = (text, x, y, size = 15) => {
                     if (!text) return;
-                    page.drawText(String(text), {
-                        x, y, size, font: thaiFont, color: rgb(0, 0, 0)
-                    });
+                    page.drawText(String(text), { x, y, size, font: thaiFont, color: rgb(0, 0, 0) });
                 };
 
-                // ค่าพื้นฐานร่วมกัน
                 const place = document.getElementById('place').value;
                 const day = document.getElementById('day').value;
                 const month = document.getElementById('month').value;
@@ -183,9 +241,8 @@
                 const pos = document.getElementById('position').value;
                 const dept = document.getElementById('department').value;
 
-                if (activeForm === 'scan') {
-                    // ตัวอย่างพิกัด (x, y) บนกระดาษ A4 (หน่วยเป็น point, มุมซ้ายล่างคือ 0,0)
-                    // สามารถปรับตัวเลข x, y ให้ตรงกับเส้นประของฟอร์มจริงได้ทันที
+                if (activeTab === 'scan') {
+                    // *** จูนตัวเลข (x, y) ตรงนี้จากค่าที่คลิกได้บนหน้า PDF ***
                     draw(place, 340, 748);
                     draw(day, 325, 726);
                     draw(month, 385, 726);
@@ -202,32 +259,30 @@
                     draw(mmonth, 425, 628);
                     draw(myear, 505, 628);
 
-                    // ติ๊กถูกช่วงเวลา
                     const t = document.getElementById('s_time').value;
                     if (t === 'in') draw('/', 142, 603, 16);
                     if (t === 'out') draw('/', 242, 603, 16);
                     if (t === 'both') draw('/', 342, 603, 16);
 
-                    // ติ๊กถูกสาเหตุ
                     const r = document.getElementById('s_reason').value;
                     if (r === 'forget') draw('/', 142, 535, 16);
                     if (r === 'fail') draw('/', 275, 535, 16);
                     if (r === 'power') draw('/', 142, 513, 16);
                     if (r === 'broken') draw('/', 275, 513, 16);
-                    if (r === 'other') draw('/', 142, 491, 16);
+                    if (r === 'other') {
+                        draw('/', 142, 491, 16);
+                        draw(document.getElementById('s_other').value, 195, 491);
+                    }
 
-                    // ตารางสถิติ
                     const prev = parseInt(document.getElementById('s_prev').value) || 0;
                     const curr = parseInt(document.getElementById('s_curr').value) || 0;
                     draw(prev, 185, 385);
                     draw(curr, 305, 385);
                     draw(prev + curr, 425, 385);
-
-                    // ลงชื่อด้านล่าง
                     draw(name, 345, 295);
                     draw(pos, 355, 273);
                 } else {
-                    // พิกัดสำหรับ มมร.บค.03-ใบลา
+                    // *** จูนตัวเลข (x, y) สำหรับ มมร.บค.03-ใบลา ***
                     draw(place, 345, 755);
                     draw(day, 325, 733);
                     draw(month, 385, 733);
@@ -236,22 +291,40 @@
                     draw(document.getElementById('l_code').value, 435, 652);
                     draw(pos, 125, 630);
                     draw(dept, 345, 630);
+                    draw(document.getElementById('l_type').value, 125, 608);
                     draw(document.getElementById('l_reason').value, 240, 586);
                     draw(document.getElementById('l_days').value, 285, 564);
                     draw(document.getElementById('l_from').value, 365, 564);
                     draw(document.getElementById('l_to').value, 145, 542);
+                    draw(document.getElementById('l_no').value, 285, 350);
+                    draw(document.getElementById('l_moo').value, 365, 350);
+                    draw(document.getElementById('l_tel').value, 365, 305);
                 }
 
                 const outBytes = await pdfDoc.save();
                 const blob = new Blob([outBytes], { type: 'application/pdf' });
-                document.getElementById('pdf_viewer').src = URL.createObjectURL(blob);
+                const blobUrl = URL.createObjectURL(blob);
+
+                if (openToPrint) {
+                    window.open(blobUrl, '_blank');
+                } else {
+                    // แสดงผล PDF บน Canvas ฝั่งขวา
+                    const loadingTask = pdfjsLib.getDocument(blobUrl);
+                    const pdf = await loadingTask.promise;
+                    const p1 = await pdf.getPage(1);
+                    const viewport = p1.getViewport({ scale: renderScale });
+                    const canvas = document.getElementById('pdf_canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    await p1.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                }
             } catch (err) {
-                alert('ไม่พบไฟล์ต้นฉบับ PDF หรือไฟล์ฟอนต์ กรุณาตรวจสอบชื่อไฟล์ในโฟลเดอร์เดียวกัน: ' + err.message);
+                console.warn(err.message);
             }
         }
 
         window.onload = () => {
-            const saved = localStorage.getItem('pdf_form_profile');
+            const saved = localStorage.getItem('mbu_pdf_bg_profile');
             if (saved) {
                 const prof = JSON.parse(saved);
                 Object.keys(prof).forEach(k => {
@@ -259,6 +332,7 @@
                     if (el) el.value = prof[k];
                 });
             }
+            buildAndPreview(false);
         };
     </script>
 </body>
